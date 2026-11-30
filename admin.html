@@ -4,34 +4,50 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>لوحة الإدارة — بصيرة الأعمال AI</title>
+  <title>لوحة الإدارة — بصيرة الأعمال AI | DASH</title>
+  <meta name="theme-color" content="#001def" />
+  <link rel="icon" type="image/svg+xml" href="/assets/dash-icon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
-    tailwind.config = { theme: { extend: { fontFamily: { sans: ['Cairo', 'sans-serif'] } } } };
+    // DASH brand palette — blue/indigo remapped to the identity's primary #001def
+    const DASH_BLUE = {
+      50: '#eef1ff', 100: '#dce2ff', 200: '#bac6ff', 300: '#8a9dff', 400: '#5671ff',
+      500: '#2a4cff', 600: '#0a2cf7', 700: '#001def', 800: '#0017bf', 900: '#0f1a7a', 950: '#0a1050'
+    };
+    tailwind.config = { theme: { extend: {
+      fontFamily: { sans: ['Cairo', 'sans-serif'] },
+      colors: {
+        blue: DASH_BLUE, indigo: DASH_BLUE,
+        dash: { blue: '#001def', print: '#3a52a3', navy: '#293386', pink: '#f90f7a', cyan: '#07b9f7', yellow: '#ffc000' }
+      }
+    } } };
   </script>
   <style>
-    body { font-family: 'Cairo', system-ui, sans-serif; background: #f1f5f9; color: #0f172a; }
+    body { font-family: 'Cairo', system-ui, sans-serif; background: #f3f5fb; color: #0f172a; }
+    .dash-surface { background-color: #001def; position: relative; overflow: hidden; }
+    .dash-pattern { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .35; pointer-events: none; }
     .fade-in { animation: fadeIn .25s ease-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
     .tbl th { position: sticky; top: 0; background: #f8fafc; z-index: 1; }
-    .row:hover { background: #f8fafc; }
+    .row:hover { background: #eef1ff; }
   </style>
 </head>
 <body class="min-h-screen">
 
   <!-- ============ AUTH SCREEN ============ -->
-  <section id="authScreen" class="hidden min-h-screen flex items-center justify-center p-4 fade-in">
-    <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200 p-8">
-      <div class="flex items-center gap-3 mb-6">
-        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-black text-xl text-white shadow">ب</div>
-        <div>
-          <h1 class="font-extrabold text-lg leading-tight">لوحة إدارة بصيرة الأعمال</h1>
-          <p class="text-xs text-slate-500">دخول المسؤول فقط</p>
-        </div>
+  <section id="authScreen" class="hidden min-h-screen flex items-center justify-center p-4 fade-in dash-surface">
+    <img src="/assets/dash-pattern.svg" alt="" aria-hidden="true" class="dash-pattern" />
+    <div class="relative z-10 w-full max-w-md bg-white rounded-3xl shadow-2xl shadow-blue-950/30 p-8">
+      <div class="text-center mb-7">
+        <img src="/assets/dash-logo-vertical.svg" alt="DASH Advertising & Marketing" class="h-28 w-auto mx-auto mb-5" />
+        <h1 class="font-black text-lg leading-tight text-dash-blue">لوحة إدارة بصيرة الأعمال AI</h1>
+        <p class="text-xs text-slate-500 mt-1">دخول المسؤول فقط</p>
       </div>
       <form id="authForm" class="space-y-4">
         <div>
@@ -48,13 +64,15 @@
         <button id="authSubmit" type="submit" class="w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold transition">تسجيل الدخول</button>
       </form>
       <button id="authToggle" type="button" class="mt-4 w-full text-sm text-slate-500 hover:text-blue-700 font-semibold">أول مرة؟ أنشئ حساب المسؤول</button>
-      <a href="/" class="block mt-3 text-center text-xs text-slate-400 hover:text-slate-600">← العودة إلى الموقع</a>
+      <a href="/" class="block mt-3 text-center text-xs text-slate-400 hover:text-dash-blue">← العودة إلى الموقع</a>
     </div>
   </section>
 
   <!-- ============ NOT AN ADMIN ============ -->
-  <section id="deniedScreen" class="hidden min-h-screen flex items-center justify-center p-4 fade-in">
-    <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200 p-8 text-center">
+  <section id="deniedScreen" class="hidden min-h-screen flex items-center justify-center p-4 fade-in dash-surface">
+    <img src="/assets/dash-pattern.svg" alt="" aria-hidden="true" class="dash-pattern" />
+    <div class="relative z-10 w-full max-w-md bg-white rounded-3xl shadow-2xl shadow-blue-950/30 p-8 text-center">
+      <img src="/assets/dash-logo.svg" alt="DASH Advertising & Marketing" class="h-10 w-auto mx-auto mb-5" />
       <div class="text-4xl mb-3">🔒</div>
       <h2 class="font-extrabold text-lg mb-2">هذا الحساب غير مفعّل كمسؤول بعد</h2>
       <p class="text-sm text-slate-600 mb-1">تم تسجيل الدخول بـ:</p>
@@ -69,19 +87,21 @@
 
   <!-- ============ DASHBOARD ============ -->
   <section id="dashScreen" class="hidden fade-in">
-    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
-      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-black text-xl shadow">ب</div>
-          <div>
-            <h1 class="font-extrabold text-lg leading-tight">لوحة الإدارة — بصيرة الأعمال AI</h1>
-            <p id="userEmail" class="text-xs text-slate-300" dir="ltr"></p>
+    <header class="dash-surface text-white shadow-md sticky top-0 z-30">
+      <img src="/assets/dash-pattern.svg" alt="" aria-hidden="true" class="dash-pattern" style="opacity:.25" />
+      <div class="relative z-10 max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-4 min-w-0">
+          <img src="/assets/dash-logo-white.svg" alt="DASH Advertising & Marketing" class="h-10 w-auto shrink-0" />
+          <div class="w-px h-9 bg-white/30 shrink-0"></div>
+          <div class="min-w-0">
+            <h1 class="font-black text-base sm:text-lg leading-tight">لوحة الإدارة — بصيرة الأعمال AI</h1>
+            <p id="userEmail" class="text-xs text-blue-100 truncate" dir="ltr"></p>
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <a href="/" target="_blank" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-semibold border border-slate-700">🌐 الموقع</a>
-          <button onclick="loadData()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-semibold border border-slate-700">🔄 تحديث</button>
-          <button onclick="logout()" class="px-3 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-sm font-bold">خروج</button>
+          <a href="/" target="_blank" class="px-3 py-2 rounded-lg bg-white/15 hover:bg-white/25 text-sm font-semibold border border-white/25 transition">🌐 الموقع</a>
+          <button onclick="loadData()" class="px-3 py-2 rounded-lg bg-white/15 hover:bg-white/25 text-sm font-semibold border border-white/25 transition">🔄 تحديث</button>
+          <button onclick="logout()" class="px-3 py-2 rounded-lg bg-white text-dash-blue hover:bg-blue-50 text-sm font-extrabold transition">خروج</button>
         </div>
       </div>
     </header>
@@ -91,12 +111,12 @@
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <div class="text-xs font-bold text-slate-500 mb-1">إجمالي التقييمات الحقيقية</div>
-          <div id="kpiTotal" class="text-3xl font-black text-slate-900">0</div>
+          <div id="kpiTotal" class="text-3xl font-black text-dash-blue">0</div>
           <div class="text-xs text-slate-400 mt-1">بدون التجارب السريعة</div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <div class="text-xs font-bold text-slate-500 mb-1">متوسط النتيجة</div>
-          <div id="kpiAvg" class="text-3xl font-black text-blue-700">0%</div>
+          <div id="kpiAvg" class="text-3xl font-black text-slate-900">0%</div>
           <div class="text-xs text-slate-400 mt-1">لكل التقييمات الحقيقية</div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
@@ -137,7 +157,7 @@
           <label class="flex items-center gap-2 text-sm font-semibold text-slate-600 cursor-pointer">
             <input id="fDemo" type="checkbox" class="w-4 h-4" /> إظهار التجارب السريعة
           </label>
-          <button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">⬇️ تصدير Excel (CSV)</button>
+          <button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-bold transition">⬇️ تصدير Excel (CSV)</button>
         </div>
         <div class="px-4 py-2 text-xs text-slate-500 border-b border-slate-100" id="countLine"></div>
         <div class="overflow-auto max-h-[65vh]">
@@ -197,7 +217,7 @@
     </div>
   </div>
 
-  <div id="toast" class="fixed bottom-5 left-5 z-[60] hidden bg-slate-900 text-white px-5 py-3 rounded-xl shadow-xl text-sm font-semibold"></div>
+  <div id="toast" class="fixed bottom-5 left-5 z-[60] hidden bg-blue-950 text-white px-5 py-3 rounded-xl shadow-xl text-sm font-semibold"></div>
 
 <script>
 // ============================================================
@@ -212,7 +232,7 @@ const PILLARS = [
     id: 'marketing',
     title: 'التسويق والاستراتيجية وبناء العلامة التجارية',
     shortTitle: 'التسويق والاستراتيجية',
-    color: '#2563eb',
+    color: '#001def', ink: '#ffffff',
     icon: '📣',
     questions: [
       { id: 1, text: 'لدى المشروع تحديد دقيق ومكتوب لشخصية العميل المثالي (Buyer Persona) ومشاكله واحتياجاته.' },
@@ -229,7 +249,7 @@ const PILLARS = [
     id: 'advertising',
     title: 'الإعلان المدفوع وجذب العملاء (Performance Ads)',
     shortTitle: 'الإعلان المدفوع',
-    color: '#7c3aed',
+    color: '#f90f7a', ink: '#ffffff',
     icon: '🎯',
     questions: [
       { id: 9, text: 'أدوات التتبع (Pixel / Conversion API / Google Analytics) مفعّلة وتعمل بدقة لقياس كل عملية تحويل.' },
@@ -245,7 +265,7 @@ const PILLARS = [
     id: 'management',
     title: 'إدارة البزنس والعمليات والفريق',
     shortTitle: 'إدارة البزنس والعمليات',
-    color: '#059669',
+    color: '#07b9f7', ink: '#0a1050',
     icon: '⚙️',
     questions: [
       { id: 16, text: 'توجد إجراءات تشغيل قياسية مكتوبة (SOPs) للمهام المتكررة تضمن استمرار العمل دون اعتماد كامل على المؤسس.' },
@@ -262,7 +282,7 @@ const PILLARS = [
     id: 'finance',
     title: 'الإدارة المالية والربحية والتدفق النقدي',
     shortTitle: 'الإدارة المالية',
-    color: '#d97706',
+    color: '#e6a700', ink: '#0a1050',
     icon: '💰',
     questions: [
       { id: 24, text: 'الحسابات المالية للمشروع مفصولة تماماً عن الحسابات الشخصية للمالك أو الشركاء.' },
@@ -472,7 +492,7 @@ function render() {
       <td class="px-4 py-3 text-xs text-slate-600">${esc(r.maturity)}</td>
       <td class="px-4 py-3 whitespace-nowrap">${PILLARS.map(p => {
         const v = pillarPct(r, p.id);
-        return `<span title="${esc(p.shortTitle)}" class="inline-block mx-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background:${p.color}">${v === null ? '—' : v}</span>`;
+        return `<span title="${esc(p.shortTitle)}" class="inline-block mx-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold" style="background:${p.color};color:${p.ink}">${v === null ? '—' : v}</span>`;
       }).join('')}</td>
       <td class="px-4 py-3 text-blue-700 text-xs font-bold">عرض ←</td>
     </tr>`).join('');
@@ -504,13 +524,14 @@ function openDetail(id) {
     const v = pillarPct(r, p.id);
     return `<div class="rounded-xl border border-slate-200 p-3">
       <div class="text-xs font-bold text-slate-600">${p.icon} ${esc(p.shortTitle)}</div>
-      <div class="text-2xl font-black mt-1" style="color:${p.color}">${v === null ? '—' : v + '%'}</div>
+      <div class="text-2xl font-black mt-1 text-slate-900">${v === null ? '—' : v + '%'}</div>
+      <div class="w-full bg-slate-100 rounded-full h-1.5 mt-2"><div class="h-1.5 rounded-full" style="width:${v || 0}%;background:${p.color}"></div></div>
     </div>`;
   }).join('');
   const ans = r.answers || {};
   $('dAnswers').innerHTML = PILLARS.map(p => `
     <div class="border border-slate-200 rounded-xl overflow-hidden">
-      <div class="px-4 py-2 text-sm font-extrabold text-white" style="background:${p.color}">${p.icon} ${esc(p.title)}</div>
+      <div class="px-4 py-2 text-sm font-extrabold" style="background:${p.color};color:${p.ink}">${p.icon} ${esc(p.title)}</div>
       <div class="divide-y divide-slate-100">
         ${p.questions.map(q => {
           const v = Number(ans[q.id] ?? ans[String(q.id)]);

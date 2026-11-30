@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>بصيرة الأعمال AI — تشخيص الوضع التسويقي والإداري والمالي</title>
+  <title>بصيرة الأعمال AI — تشخيص الوضع التسويقي والإداري والمالي | DASH</title>
+  <meta name="theme-color" content="#001def" />
+  <link rel="icon" type="image/svg+xml" href="/assets/dash-icon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -11,18 +15,23 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script>
+    // DASH brand palette — primary blue #001def (DASH Advertising & Marketing identity).
+    // The blue/indigo scales are remapped to the brand so every blue-* class follows the identity.
+    const DASH_BLUE = {
+      50: '#eef1ff', 100: '#dce2ff', 200: '#bac6ff', 300: '#8a9dff', 400: '#5671ff',
+      500: '#2a4cff', 600: '#0a2cf7', 700: '#001def', 800: '#0017bf', 900: '#0f1a7a', 950: '#0a1050'
+    };
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: { sans: ['Cairo', 'sans-serif'] },
           colors: {
-            brand: {
-              50: '#eef6ff',
-              100: '#d9eaff',
-              500: '#1d4ed8',
-              600: '#1e40af',
-              700: '#1e3a8a',
-              900: '#0f172a'
+            blue: DASH_BLUE,
+            indigo: DASH_BLUE,
+            brand: DASH_BLUE,
+            dash: {
+              blue: '#001def', print: '#3a52a3', navy: '#293386',
+              pink: '#f90f7a', cyan: '#07b9f7', yellow: '#ffc000', red: '#e52f1b'
             }
           }
         }
@@ -42,13 +51,28 @@
       transition: all 0.18s ease;
     }
     .option-card:hover {
-      border-color: #3b82f6;
-      background-color: #eff6ff;
+      border-color: #5671ff;
+      background-color: #eef1ff;
     }
     .option-card.selected {
-      border-color: #1d4ed8;
-      background-color: #dbeafe;
-      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.2);
+      border-color: #001def;
+      background-color: #dce2ff;
+      box-shadow: 0 0 0 2px rgba(0, 29, 239, 0.2);
+    }
+    /* DASH brand surfaces: solid brand blue with the identity's line pattern */
+    .dash-surface {
+      background-color: #001def;
+      position: relative;
+      overflow: hidden;
+    }
+    .dash-pattern {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.35;
+      pointer-events: none;
     }
     .fade-in {
       animation: fadeIn 0.35s ease-out;
@@ -58,8 +82,8 @@
       to { opacity: 1; transform: translateY(0); }
     }
     .loader {
-      border: 4px solid #e2e8f0;
-      border-top: 4px solid #1d4ed8;
+      border: 4px solid #dce2ff;
+      border-top: 4px solid #001def;
       border-radius: 50%;
       width: 44px;
       height: 44px;
@@ -109,54 +133,56 @@
 <body class="min-h-screen flex flex-col">
 
   <!-- Top Navigation Bar -->
-  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40 no-print">
+  <header class="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-40 no-print">
+    <div class="h-1 bg-dash-blue"></div>
     <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3 cursor-pointer" onclick="goHome()">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-black text-xl shadow">
-          ب
-        </div>
-        <div>
-          <h1 class="font-extrabold text-lg leading-tight">بصيرة الأعمال AI</h1>
-          <p class="text-xs text-slate-300">نظام تشخيص الوضع التسويقي والإداري والمالي</p>
+      <div class="flex items-center gap-3 sm:gap-4 cursor-pointer min-w-0" onclick="goHome()">
+        <img src="/assets/dash-logo.svg" alt="DASH Advertising & Marketing" class="h-9 sm:h-11 w-auto shrink-0" />
+        <div class="w-px h-9 bg-slate-200 shrink-0"></div>
+        <div class="min-w-0">
+          <h1 class="font-black text-base sm:text-lg leading-tight text-dash-blue">بصيرة الأعمال AI</h1>
+          <p class="hidden sm:block text-xs text-slate-500">نظام تشخيص الوضع التسويقي والإداري والمالي</p>
         </div>
       </div>
-      <div class="flex items-center gap-2">
-        <span id="envBadge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-emerald-400 border border-slate-700">
-          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="envBadge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
           نسخة سطح المكتب
         </span>
-        <button onclick="openSettingsModal()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-semibold border border-slate-700 transition flex items-center gap-2">
+        <button onclick="openSettingsModal()" class="px-3.5 py-2 rounded-lg bg-white hover:bg-blue-50 text-slate-700 hover:text-dash-blue text-sm font-bold border border-slate-200 hover:border-blue-200 transition flex items-center gap-2" title="إعدادات الذكاء الاصطناعي">
           <span>⚙️</span>
-          <span>إعدادات الذكاء الاصطناعي</span>
+          <span class="hidden md:inline">إعدادات الذكاء الاصطناعي</span>
         </button>
       </div>
     </div>
   </header>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 left-5 z-50 hidden bg-slate-900 text-white px-5 py-3 rounded-xl shadow-xl text-sm font-semibold border border-slate-700 no-print"></div>
+  <div id="toast" class="fixed bottom-5 left-5 z-50 hidden bg-blue-950 text-white px-5 py-3 rounded-xl shadow-xl text-sm font-semibold border border-blue-900 no-print"></div>
 
   <!-- Main Container -->
   <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-8">
 
     <!-- SECTION 1: Onboarding / Business Profile -->
     <section id="introSection" class="fade-in">
-      <div class="bg-gradient-to-l from-slate-900 via-blue-950 to-indigo-950 text-white rounded-3xl p-8 md:p-10 shadow-xl mb-8 relative overflow-hidden">
+      <div class="dash-surface text-white rounded-3xl p-8 md:p-10 shadow-xl shadow-blue-700/20 mb-8">
+        <img src="/assets/dash-pattern.svg" alt="" aria-hidden="true" class="dash-pattern" />
+        <img src="/assets/dash-icon-white.svg" alt="" aria-hidden="true" class="hidden lg:block absolute left-10 top-1/2 -translate-y-1/2 w-52 opacity-95 pointer-events-none" />
         <div class="relative z-10 max-w-3xl">
-          <span class="inline-block px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs font-bold mb-4">
+          <span class="inline-block px-3 py-1 rounded-full bg-white/15 border border-white/30 text-white text-xs font-bold mb-4">
             تقييم استشاري شامل — 30 معياراً احترافياً
           </span>
           <h2 class="text-3xl md:text-4xl font-black leading-snug mb-4">
             اكتشف الوضع الحقيقي لبزنسك واحصل على خارطة طريق مخصصة بالذكاء الاصطناعي
           </h2>
-          <p class="text-slate-300 text-base leading-relaxed mb-6">
+          <p class="text-blue-100 text-base leading-relaxed mb-6">
             أجب عن 30 سؤالاً استراتيجياً موزعة على التسويق، الإعلان، إدارة البزنس، والإدارة المالية؛ ليقوم النظام بتحليل أدائك واستخراج تقرير تنفيذي مفصل قابل للطباعة والتصدير بصيغة PDF فوراً.
           </p>
-          <div class="flex flex-wrap gap-3 text-xs font-bold text-slate-200">
-            <span class="bg-white/10 px-3 py-1.5 rounded-lg">📊 4 محاور أساسية</span>
-            <span class="bg-white/10 px-3 py-1.5 rounded-lg">🤖 تحليل Gemini AI</span>
-            <span class="bg-white/10 px-3 py-1.5 rounded-lg">📄 تصدير PDF وطباعة فورية</span>
-            <span class="bg-white/10 px-3 py-1.5 rounded-lg">🗺️ خطة عمل 90 يوماً</span>
+          <div class="flex flex-wrap gap-3 text-xs font-bold text-white">
+            <span class="bg-white/15 border border-white/20 px-3 py-1.5 rounded-lg">📊 4 محاور أساسية</span>
+            <span class="bg-white/15 border border-white/20 px-3 py-1.5 rounded-lg">🤖 تحليل Gemini AI</span>
+            <span class="bg-white/15 border border-white/20 px-3 py-1.5 rounded-lg">📄 تصدير PDF وطباعة فورية</span>
+            <span class="bg-white/15 border border-white/20 px-3 py-1.5 rounded-lg">🗺️ خطة عمل 90 يوماً</span>
           </div>
         </div>
       </div>
@@ -260,7 +286,7 @@
         <button id="nextPillarBtn" onclick="changePillar(1)" class="px-8 py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold shadow-md transition">
           المحور التالي ←
         </button>
-        <button id="submitQuizBtn" onclick="generateReport()" class="hidden px-8 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-lg shadow-emerald-600/20 transition">
+        <button id="submitQuizBtn" onclick="generateReport()" class="hidden px-8 py-3.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold shadow-lg shadow-blue-700/25 transition">
           ✨ تحليل النتائج وإصدار التقرير الشامل
         </button>
       </div>
@@ -268,6 +294,7 @@
 
     <!-- SECTION 3: Loading State -->
     <section id="loadingSection" class="hidden py-20 text-center fade-in">
+      <img src="/assets/dash-icon.svg" alt="" aria-hidden="true" class="w-14 h-14 mx-auto mb-5 animate-pulse" />
       <div class="loader mx-auto mb-5"></div>
       <h3 class="text-2xl font-extrabold text-slate-900 mb-2">جارٍ تحليل 30 مؤشراً استراتيجياً وإعداد التقرير...</h3>
       <p id="loadingSubtext" class="text-slate-500 text-sm">يتم الآن حساب درجات النضج، اكتشاف الثغرات الحرجة، وبناء خطة الـ 90 يوماً</p>
@@ -285,11 +312,11 @@
           <span id="aiModeBadge" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100"></span>
         </div>
         <div class="flex flex-wrap items-center gap-2.5">
-          <button onclick="handlePrintReport()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold shadow transition flex items-center gap-2">
+          <button onclick="handlePrintReport()" class="px-5 py-2.5 rounded-xl bg-white hover:bg-blue-50 text-dash-blue border-2 border-dash-blue text-sm font-bold transition flex items-center gap-2">
             <span>🖨️</span>
             <span>طباعة التقرير</span>
           </button>
-          <button id="exportPdfBtn" onclick="handleExportPDF()" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-extrabold shadow-md shadow-red-600/20 transition flex items-center gap-2">
+          <button id="exportPdfBtn" onclick="handleExportPDF()" class="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-extrabold shadow-md shadow-blue-700/25 transition flex items-center gap-2">
             <span>📄</span>
             <span>تصدير التقرير PDF</span>
           </button>
@@ -300,28 +327,33 @@
       <div id="printableReport" class="space-y-6">
 
         <!-- Executive Cover Header -->
-        <div class="bg-slate-900 text-white rounded-3xl p-7 md:p-9 print-break-avoid">
-          <div class="flex flex-wrap items-start justify-between gap-6">
-            <div>
-              <div class="text-xs font-bold text-blue-300 uppercase tracking-wider mb-2">
-                تقرير التشخيص الاستراتيجي الشامل — بصيرة الأعمال AI
-              </div>
-              <h2 id="repBizName" class="text-3xl font-black mb-2"></h2>
-              <div class="flex flex-wrap gap-3 text-xs text-slate-300">
-                <span id="repBizSector" class="bg-white/10 px-3 py-1 rounded-lg"></span>
-                <span id="repBizAge" class="bg-white/10 px-3 py-1 rounded-lg"></span>
-                <span id="repBizTeam" class="bg-white/10 px-3 py-1 rounded-lg"></span>
-                <span id="repDate" class="bg-white/10 px-3 py-1 rounded-lg"></span>
-              </div>
-            </div>
-            <div class="bg-white/10 border border-white/15 rounded-2xl px-6 py-4 text-center min-w-[170px]">
-              <div class="text-xs text-slate-300 font-semibold mb-1">النتيجة الإجمالية</div>
-              <div id="repTotalScore" class="text-4xl font-black text-emerald-400">0%</div>
-              <div id="repMaturityBadge" class="inline-block mt-1.5 px-3 py-0.5 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300"></div>
+        <div class="dash-surface text-white rounded-3xl p-7 md:p-9 print-break-avoid">
+          <img src="/assets/dash-pattern.svg" alt="" aria-hidden="true" class="dash-pattern" />
+          <div class="relative z-10 flex items-center justify-between gap-4 mb-6 pb-5 border-b border-white/20">
+            <img src="/assets/dash-logo-white.svg" alt="DASH Advertising & Marketing" class="h-10 md:h-12 w-auto" />
+            <div class="text-xs font-bold text-blue-100 text-left">
+              تقرير التشخيص الاستراتيجي الشامل<br />
+              <span class="text-white text-sm font-black">بصيرة الأعمال AI</span>
             </div>
           </div>
-          <div id="repChallengeBox" class="mt-5 pt-4 border-t border-white/10 text-sm text-slate-200 hidden">
-            <span class="font-bold text-amber-300">التحدي الرئيسي المذكور: </span>
+          <div class="relative z-10 flex flex-wrap items-start justify-between gap-6">
+            <div>
+              <h2 id="repBizName" class="text-3xl font-black mb-3"></h2>
+              <div class="flex flex-wrap gap-3 text-xs text-white">
+                <span id="repBizSector" class="bg-white/15 px-3 py-1 rounded-lg"></span>
+                <span id="repBizAge" class="bg-white/15 px-3 py-1 rounded-lg"></span>
+                <span id="repBizTeam" class="bg-white/15 px-3 py-1 rounded-lg"></span>
+                <span id="repDate" class="bg-white/15 px-3 py-1 rounded-lg"></span>
+              </div>
+            </div>
+            <div class="bg-white text-slate-900 rounded-2xl px-6 py-4 text-center min-w-[170px] shadow-lg">
+              <div class="text-xs text-slate-500 font-bold mb-1">النتيجة الإجمالية</div>
+              <div id="repTotalScore" class="text-4xl font-black text-dash-blue">0%</div>
+              <div id="repMaturityBadge" class="inline-block mt-1.5 px-3 py-0.5 rounded-full text-xs font-extrabold bg-blue-50 text-blue-800"></div>
+            </div>
+          </div>
+          <div id="repChallengeBox" class="relative z-10 mt-5 pt-4 border-t border-white/20 text-sm text-blue-50 hidden">
+            <span class="font-bold text-dash-yellow">التحدي الرئيسي المذكور: </span>
             <span id="repChallengeText"></span>
           </div>
         </div>
@@ -392,8 +424,9 @@
         </div>
 
         <!-- Print Footer -->
-        <div class="hidden print-only text-center text-xs text-slate-400 pt-4 border-t border-slate-200">
-          تم توليد هذا التقرير بواسطة برنامج بصيرة الأعمال AI — جميع الحقوق محفوظة
+        <div class="flex items-center justify-between gap-4 text-xs text-slate-500 pt-4 border-t border-slate-200 print-break-avoid">
+          <span>تم توليد هذا التقرير بواسطة بصيرة الأعمال AI — جميع الحقوق محفوظة</span>
+          <img src="/assets/dash-logo.svg" alt="DASH Advertising & Marketing" class="h-7 w-auto" />
         </div>
       </div>
 
@@ -423,6 +456,19 @@
 
     </section>
   </main>
+
+  <!-- Brand Footer -->
+  <footer class="dash-surface text-white mt-8 no-print">
+    <img src="/assets/dash-pattern.svg" alt="" aria-hidden="true" class="dash-pattern" style="opacity:.2" />
+    <div class="relative z-10 max-w-6xl mx-auto px-4 py-7 flex flex-wrap items-center justify-between gap-4">
+      <img src="/assets/dash-logo-white.svg" alt="DASH Advertising & Marketing" class="h-10 w-auto" />
+      <div class="text-sm text-blue-100">
+        <span class="font-black text-white">بصيرة الأعمال AI</span>
+        — جميع الحقوق محفوظة © <span id="footerYear"></span>
+      </div>
+    </div>
+  </footer>
+  <script>document.getElementById('footerYear').textContent = new Date().getFullYear();</script>
 
   <!-- Settings Modal for Gemini API Key -->
   <div id="settingsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
@@ -463,7 +509,7 @@ const PILLARS = [
     id: 'marketing',
     title: 'التسويق والاستراتيجية وبناء العلامة التجارية',
     shortTitle: 'التسويق والاستراتيجية',
-    color: '#2563eb',
+    color: '#001def', ink: '#ffffff',
     icon: '📣',
     questions: [
       { id: 1, text: 'لدى المشروع تحديد دقيق ومكتوب لشخصية العميل المثالي (Buyer Persona) ومشاكله واحتياجاته.' },
@@ -480,7 +526,7 @@ const PILLARS = [
     id: 'advertising',
     title: 'الإعلان المدفوع وجذب العملاء (Performance Ads)',
     shortTitle: 'الإعلان المدفوع',
-    color: '#7c3aed',
+    color: '#f90f7a', ink: '#ffffff',
     icon: '🎯',
     questions: [
       { id: 9, text: 'أدوات التتبع (Pixel / Conversion API / Google Analytics) مفعّلة وتعمل بدقة لقياس كل عملية تحويل.' },
@@ -496,7 +542,7 @@ const PILLARS = [
     id: 'management',
     title: 'إدارة البزنس والعمليات والفريق',
     shortTitle: 'إدارة البزنس والعمليات',
-    color: '#059669',
+    color: '#07b9f7', ink: '#0a1050',
     icon: '⚙️',
     questions: [
       { id: 16, text: 'توجد إجراءات تشغيل قياسية مكتوبة (SOPs) للمهام المتكررة تضمن استمرار العمل دون اعتماد كامل على المؤسس.' },
@@ -513,7 +559,7 @@ const PILLARS = [
     id: 'finance',
     title: 'الإدارة المالية والربحية والتدفق النقدي',
     shortTitle: 'الإدارة المالية',
-    color: '#d97706',
+    color: '#e6a700', ink: '#0a1050',
     icon: '💰',
     questions: [
       { id: 24, text: 'الحسابات المالية للمشروع مفصولة تماماً عن الحسابات الشخصية للمالك أو الشركاء.' },
@@ -1060,7 +1106,7 @@ function renderReport(usedAI) {
       <div class="border border-slate-200 rounded-2xl p-5 print-break-avoid">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
           <h4 class="font-extrabold text-slate-900 text-base">${p.icon} ${p.title}</h4>
-          <span class="px-3 py-1 rounded-full text-xs font-extrabold text-white" style="background-color:${p.color}">${p.pct}%</span>
+          <span class="px-3 py-1 rounded-full text-xs font-extrabold" style="background-color:${p.color}; color:${p.ink}">${p.pct}%</span>
         </div>
         <p class="text-sm text-slate-700 mb-3 leading-relaxed">${analysis.diagnosis}</p>
         <ul class="space-y-1.5">
@@ -1077,9 +1123,9 @@ function renderReport(usedAI) {
 
   // 90-Day Roadmap
   document.getElementById('repRoadmap').innerHTML = (reportData.roadmap || []).map((phase, idx) => {
-    const colors = ['border-red-200 bg-red-50/40', 'border-blue-200 bg-blue-50/40', 'border-emerald-200 bg-emerald-50/40'];
+    const accents = ['#001def', '#f90f7a', '#07b9f7'];
     return `
-      <div class="rounded-2xl border p-5 ${colors[idx % 3]}">
+      <div class="rounded-2xl border border-slate-200 bg-blue-50/40 p-5" style="border-top: 4px solid ${accents[idx % 3]}">
         <div class="font-extrabold text-slate-900 text-sm mb-3">${phase.phase}</div>
         <ul class="space-y-2">
           ${(phase.tasks || []).map(t => `
@@ -1114,10 +1160,12 @@ function renderCharts(pillarScores) {
       datasets: [{
         label: 'نسبة النضج %',
         data: dataVals,
-        backgroundColor: 'rgba(37, 99, 235, 0.2)',
-        borderColor: '#1d4ed8',
+        backgroundColor: 'rgba(0, 29, 239, 0.15)',
+        borderColor: '#001def',
         borderWidth: 2.5,
-        pointBackgroundColor: '#1d4ed8',
+        pointBackgroundColor: '#001def',
+        pointBorderColor: '#ffffff',
+        pointBorderWidth: 2,
         pointRadius: 4
       }]
     },
