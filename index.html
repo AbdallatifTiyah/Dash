@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بصيرة الأعمال AI — تشخيص الوضع التسويقي والإداري والمالي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Cairo', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#eef6ff',
+              100: '#d9eaff',
+              500: '#1d4ed8',
+              600: '#1e40af',
+              700: '#1e3a8a',
+              900: '#0f172a'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    .option-card {
+      transition: all 0.18s ease;
+    }
+    .option-card:hover {
+      border-color: #3b82f6;
+      background-color: #eff6ff;
+    }
+    .option-card.selected {
+      border-color: #1d4ed8;
+      background-color: #dbeafe;
+      box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.2);
+    }
+    .fade-in {
+      animation: fadeIn 0.35s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .loader {
+      border: 4px solid #e2e8f0;
+      border-top: 4px solid #1d4ed8;
+      border-radius: 50%;
+      width: 44px;
+      height: 44px;
+      animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Strict Print & PDF Styling */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 12mm;
+      }
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        font-size: 12px !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-break-avoid {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      .print-page-break {
+        page-break-before: always !important;
+        break-before: page !important;
+      }
+      .shadow-sm, .shadow, .shadow-md, .shadow-lg, .shadow-xl {
+        box-shadow: none !important;
+      }
+      #reportSection {
+        max-width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40 no-print">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="goHome()">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-black text-xl shadow">
+          ب
+        </div>
+        <div>
+          <h1 class="font-extrabold text-lg leading-tight">بصيرة الأعمال AI</h1>
+          <p class="text-xs text-slate-300">نظام تشخيص الوضع التسويقي والإداري والمالي</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span id="envBadge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-emerald-400 border border-slate-700">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          نسخة سطح المكتب
+        </span>
+        <button onclick="openSettingsModal()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-semibold border border-slate-700 transition flex items-center gap-2">
+          <span>⚙️</span>
+          <span>إعدادات الذكاء الاصطناعي</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-5 z-50 hidden bg-slate-900 text-white px-5 py-3 rounded-xl shadow-xl text-sm font-semibold border border-slate-700 no-print"></div>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-8">
+
+    <!-- SECTION 1: Onboarding / Business Profile -->
+    <section id="introSection" class="fade-in">
+      <div class="bg-gradient-to-l from-slate-900 via-blue-950 to-indigo-950 text-white rounded-3xl p-8 md:p-10 shadow-xl mb-8 relative overflow-hidden">
+        <div class="relative z-10 max-w-3xl">
+          <span class="inline-block px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs font-bold mb-4">
+            تقييم استشاري شامل — 30 معياراً احترافياً
+          </span>
+          <h2 class="text-3xl md:text-4xl font-black leading-snug mb-4">
+            اكتشف الوضع الحقيقي لبزنسك واحصل على خارطة طريق مخصصة بالذكاء الاصطناعي
+          </h2>
+          <p class="text-slate-300 text-base leading-relaxed mb-6">
+            أجب عن 30 سؤالاً استراتيجياً موزعة على التسويق، الإعلان، إدارة البزنس، والإدارة المالية؛ ليقوم النظام بتحليل أدائك واستخراج تقرير تنفيذي مفصل قابل للطباعة والتصدير بصيغة PDF فوراً.
+          </p>
+          <div class="flex flex-wrap gap-3 text-xs font-bold text-slate-200">
+            <span class="bg-white/10 px-3 py-1.5 rounded-lg">📊 4 محاور أساسية</span>
+            <span class="bg-white/10 px-3 py-1.5 rounded-lg">🤖 تحليل Gemini AI</span>
+            <span class="bg-white/10 px-3 py-1.5 rounded-lg">📄 تصدير PDF وطباعة فورية</span>
+            <span class="bg-white/10 px-3 py-1.5 rounded-lg">🗺️ خطة عمل 90 يوماً</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Business Details Form -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100">
+          <div>
+            <h3 class="text-xl font-extrabold text-slate-900">بيانات المشروع (لتخصيص التقرير والتوصيات)</h3>
+            <p class="text-sm text-slate-500 mt-1">تُستخدم هذه البيانات لتوجيه التحليل وصياغة التوصيات بما يناسب طبيعة عملك.</p>
+          </div>
+          <button type="button" onclick="runDemoFill()" class="px-4 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-sm font-bold transition">
+            ⚡ تعبئة تجريبية سريعة (معاينة التقرير فوراً)
+          </button>
+        </div>
+
+        <form id="businessForm" onsubmit="startAssessment(event)" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">اسم المشروع / الشركة *</label>
+            <input id="bizName" type="text" required placeholder="مثال: متجر أفق للتجارة الإلكترونية"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none" />
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">القطاع / المجال *</label>
+            <select id="bizSector" required class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none bg-white">
+              <option value="التجارة الإلكترونية">التجارة الإلكترونية</option>
+              <option value="الخدمات والاستشارات">الخدمات والاستشارات</option>
+              <option value="المطاعم والمقاهي والأغذية">المطاعم والمقاهي والأغذية</option>
+              <option value="العقارات والمقاولات">العقارات والمقاولات</option>
+              <option value="العيادات والرعاية الصحية">العيادات والرعاية الصحية</option>
+              <option value="التعليم والتدريب">التعليم والتدريب</option>
+              <option value="التقنية والبرمجيات (SaaS)">التقنية والبرمجيات (SaaS)</option>
+              <option value="التجزئة والمتاجر المحلية">التجزئة والمتاجر المحلية</option>
+              <option value="أخرى">أخرى</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">عمر المشروع</label>
+            <select id="bizAge" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none bg-white">
+              <option value="أقل من سنة (مرحلة التأسيس)">أقل من سنة (مرحلة التأسيس)</option>
+              <option value="1 - 3 سنوات (مرحلة النمو المبكر)">1 - 3 سنوات (مرحلة النمو المبكر)</option>
+              <option value="3 - 5 سنوات (مرحلة التوسع)">3 - 5 سنوات (مرحلة التوسع)</option>
+              <option value="أكثر من 5 سنوات (مشروع راسخ)">أكثر من 5 سنوات (مشروع راسخ)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">حجم الفريق</label>
+            <select id="bizTeam" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none bg-white">
+              <option value="مؤسس منفرد (1)">مؤسس منفرد (1)</option>
+              <option value="فريق صغير (2 - 5)">فريق صغير (2 - 5)</option>
+              <option value="فريق متوسط (6 - 20)">فريق متوسط (6 - 20)</option>
+              <option value="شركة كبيرة (أكثر من 20)">شركة كبيرة (أكثر من 20)</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-sm font-bold text-slate-700 mb-1.5">ما هو أكبر تحدٍ يواجه مشروعك حالياً؟</label>
+            <input id="bizChallenge" type="text" placeholder="مثال: ارتفاع تكلفة الإعلانات مع انخفاض نسبة التحويل وتذبذب التدفق النقدي"
+              class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none" />
+          </div>
+          <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-2">
+            <p class="text-xs text-slate-500 leading-relaxed max-w-md">
+              🔒 عند إكمال الاختبار تُحفظ بيانات مشروعك وإجاباتك لدى بصيرة الأعمال لأغراض التحليل وتحسين الخدمة، ولا تُشارك مع أي طرف ثالث.
+            </p>
+            <button type="submit" class="px-8 py-3.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-base shadow-lg shadow-blue-700/20 transition">
+              بدء الاختبار التشخيصي (30 سؤالاً) ←
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- SECTION 2: 30-Question Interactive Assessment -->
+    <section id="quizSection" class="hidden fade-in">
+      <!-- Progress Header -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 mb-6 sticky top-20 z-30">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div>
+            <span id="pillarBadge" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold bg-blue-100 text-blue-800 mb-1"></span>
+            <h3 id="pillarTitle" class="text-lg font-extrabold text-slate-900"></h3>
+          </div>
+          <div class="text-left">
+            <span id="progressText" class="text-sm font-extrabold text-blue-700">0 / 30</span>
+            <p class="text-xs text-slate-500">الأسئلة المُجابة</p>
+          </div>
+        </div>
+        <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+          <div id="progressBar" class="bg-gradient-to-l from-blue-600 to-indigo-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <!-- Pillar Tabs -->
+        <div id="pillarTabs" class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4"></div>
+      </div>
+
+      <!-- Questions Container -->
+      <div id="questionsContainer" class="space-y-4"></div>
+
+      <!-- Navigation Footer -->
+      <div class="flex items-center justify-between mt-8 pt-6 border-t border-slate-200">
+        <button id="prevPillarBtn" onclick="changePillar(-1)" class="px-6 py-3 rounded-xl bg-white hover:bg-slate-50 text-slate-700 font-bold border border-slate-300 transition">
+          → المحور السابق
+        </button>
+        <button id="nextPillarBtn" onclick="changePillar(1)" class="px-8 py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold shadow-md transition">
+          المحور التالي ←
+        </button>
+        <button id="submitQuizBtn" onclick="generateReport()" class="hidden px-8 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-lg shadow-emerald-600/20 transition">
+          ✨ تحليل النتائج وإصدار التقرير الشامل
+        </button>
+      </div>
+    </section>
+
+    <!-- SECTION 3: Loading State -->
+    <section id="loadingSection" class="hidden py-20 text-center fade-in">
+      <div class="loader mx-auto mb-5"></div>
+      <h3 class="text-2xl font-extrabold text-slate-900 mb-2">جارٍ تحليل 30 مؤشراً استراتيجياً وإعداد التقرير...</h3>
+      <p id="loadingSubtext" class="text-slate-500 text-sm">يتم الآن حساب درجات النضج، اكتشاف الثغرات الحرجة، وبناء خطة الـ 90 يوماً</p>
+    </section>
+
+    <!-- SECTION 4: Comprehensive Report & PDF/Print Export -->
+    <section id="reportSection" class="hidden fade-in">
+
+      <!-- Action Bar (Hidden in Print/PDF) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 mb-6 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex items-center gap-2">
+          <button onclick="goHome()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition">
+            🔄 اختبار جديد
+          </button>
+          <span id="aiModeBadge" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100"></span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="handlePrintReport()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold shadow transition flex items-center gap-2">
+            <span>🖨️</span>
+            <span>طباعة التقرير</span>
+          </button>
+          <button id="exportPdfBtn" onclick="handleExportPDF()" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-extrabold shadow-md shadow-red-600/20 transition flex items-center gap-2">
+            <span>📄</span>
+            <span>تصدير التقرير PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Printable Report Container -->
+      <div id="printableReport" class="space-y-6">
+
+        <!-- Executive Cover Header -->
+        <div class="bg-slate-900 text-white rounded-3xl p-7 md:p-9 print-break-avoid">
+          <div class="flex flex-wrap items-start justify-between gap-6">
+            <div>
+              <div class="text-xs font-bold text-blue-300 uppercase tracking-wider mb-2">
+                تقرير التشخيص الاستراتيجي الشامل — بصيرة الأعمال AI
+              </div>
+              <h2 id="repBizName" class="text-3xl font-black mb-2"></h2>
+              <div class="flex flex-wrap gap-3 text-xs text-slate-300">
+                <span id="repBizSector" class="bg-white/10 px-3 py-1 rounded-lg"></span>
+                <span id="repBizAge" class="bg-white/10 px-3 py-1 rounded-lg"></span>
+                <span id="repBizTeam" class="bg-white/10 px-3 py-1 rounded-lg"></span>
+                <span id="repDate" class="bg-white/10 px-3 py-1 rounded-lg"></span>
+              </div>
+            </div>
+            <div class="bg-white/10 border border-white/15 rounded-2xl px-6 py-4 text-center min-w-[170px]">
+              <div class="text-xs text-slate-300 font-semibold mb-1">النتيجة الإجمالية</div>
+              <div id="repTotalScore" class="text-4xl font-black text-emerald-400">0%</div>
+              <div id="repMaturityBadge" class="inline-block mt-1.5 px-3 py-0.5 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300"></div>
+            </div>
+          </div>
+          <div id="repChallengeBox" class="mt-5 pt-4 border-t border-white/10 text-sm text-slate-200 hidden">
+            <span class="font-bold text-amber-300">التحدي الرئيسي المذكور: </span>
+            <span id="repChallengeText"></span>
+          </div>
+        </div>
+
+        <!-- 4 Pillar KPI Cards -->
+        <div id="kpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 print-break-avoid"></div>
+
+        <!-- Visual Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 print-break-avoid">
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <h3 class="font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+              <span>🕸️</span> توازن المحاور الأربعة (مخطط الرادار)
+            </h3>
+            <div class="h-72 flex items-center justify-center relative">
+              <canvas id="radarChart"></canvas>
+              <img id="radarChartImg" class="hidden max-h-72 mx-auto" alt="Radar Chart" />
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <h3 class="font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+              <span>📊</span> مقارنة الأداء حسب المحور (%)
+            </h3>
+            <div class="h-72 flex items-center justify-center relative">
+              <canvas id="barChart"></canvas>
+              <img id="barChartImg" class="hidden max-h-72 mx-auto" alt="Bar Chart" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Executive Summary -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 md:p-7 shadow-sm print-break-avoid">
+          <h3 class="text-xl font-extrabold text-slate-900 mb-3 flex items-center gap-2">
+            <span>🎯</span> الملخص التنفيذي والتشخيص العام
+          </h3>
+          <p id="repSummary" class="text-slate-700 leading-8 text-base"></p>
+        </div>
+
+        <!-- Strengths & Critical Gaps -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-red-50/70 rounded-2xl border border-red-200 p-6 print-break-avoid">
+            <h3 class="text-lg font-extrabold text-red-900 mb-4 flex items-center gap-2">
+              <span>🚨</span> أخطر 3 ثغرات وإصلاحاتها الفورية
+            </h3>
+            <div id="repGaps" class="space-y-3"></div>
+          </div>
+          <div class="bg-emerald-50/70 rounded-2xl border border-emerald-200 p-6 print-break-avoid">
+            <h3 class="text-lg font-extrabold text-emerald-900 mb-4 flex items-center gap-2">
+              <span>💎</span> أبرز نقاط القوة التنافسية
+            </h3>
+            <div id="repStrengths" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <!-- Detailed Pillar Analysis -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 md:p-7 shadow-sm print-page-break">
+          <h3 class="text-xl font-extrabold text-slate-900 mb-5 flex items-center gap-2">
+            <span>🔍</span> التحليل التفصيلي والتوصيات لكل محور
+          </h3>
+          <div id="repPillarDetails" class="space-y-5"></div>
+        </div>
+
+        <!-- 90-Day Action Plan -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 md:p-7 shadow-sm print-break-avoid">
+          <h3 class="text-xl font-extrabold text-slate-900 mb-5 flex items-center gap-2">
+            <span>🗓️</span> خارطة الطريق التنفيذية (خطة الـ 90 يوماً)
+          </h3>
+          <div id="repRoadmap" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- Print Footer -->
+        <div class="hidden print-only text-center text-xs text-slate-400 pt-4 border-t border-slate-200">
+          تم توليد هذا التقرير بواسطة برنامج بصيرة الأعمال AI — جميع الحقوق محفوظة
+        </div>
+      </div>
+
+      <!-- Interactive AI Consultant Chat (Excluded from Print/PDF) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm mt-6 no-print">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <span>🤖</span> اسأل المستشار الذكي حول تقريرك
+            </h3>
+            <p class="text-xs text-slate-500">اطرح أي سؤال حول كيفية تنفيذ التوصيات أو تحسين أضعف محور في مشروعك</p>
+          </div>
+        </div>
+        <div id="chatMessages" class="space-y-3 max-h-72 overflow-y-auto mb-4 p-4 bg-slate-50 rounded-xl border border-slate-100">
+          <div class="bg-blue-50 border border-blue-100 text-slate-800 rounded-xl p-3 text-sm">
+            مرحباً! لقد اطلعت على نتائج التقييم الـ 30 لمشروعك. اسألني مثلاً: <strong>"كيف أبدأ بتحسين أضعف محور خلال هذا الأسبوع؟"</strong> أو <strong>"ما هي الميزانية المقترحة للإعلانات؟"</strong>
+          </div>
+        </div>
+        <form onsubmit="sendChat(event)" class="flex gap-2">
+          <input id="chatInput" type="text" placeholder="اكتب سؤالك للمستشار الذكي هنا..." required
+            class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 outline-none text-sm" />
+          <button type="submit" id="chatSendBtn" class="px-6 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm transition">
+            إرسال
+          </button>
+        </form>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Settings Modal for Gemini API Key -->
+  <div id="settingsModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+        <h3 class="text-lg font-extrabold text-slate-900">⚙️ إعدادات الذكاء الاصطناعي (Gemini AI)</h3>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <p class="text-sm text-slate-600 mb-4 leading-relaxed">
+        أدخل مفتاح <strong>Google Gemini API</strong> لتفعيل التحليل العميق والمستشار الذكي التفاعلي. يُحفظ المفتاح محلياً على جهازك فقط. (في حال عدم إدخال مفتاح، يعمل البرنامج تلقائياً بمحرك التحليل الخبير المحلي دون انقطاع).
+      </p>
+      <div class="mb-4">
+        <label class="block text-sm font-bold text-slate-700 mb-1.5">مفتاح Gemini API Key</label>
+        <input id="apiKeyInput" type="password" placeholder="AIzaSy..."
+          class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 outline-none text-left" dir="ltr" />
+      </div>
+      <div class="mb-5">
+        <label class="block text-sm font-bold text-slate-700 mb-1.5">النموذج (Model)</label>
+        <select id="modelSelect" class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white outline-none text-left" dir="ltr">
+          <option value="gemini-2.5-flash">gemini-2.5-flash (موصى به - سريع ودقيق)</option>
+          <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+          <option value="gemini-1.5-pro">gemini-1.5-pro</option>
+        </select>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">إلغاء</button>
+        <button onclick="saveSettings()" class="px-6 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm">حفظ الإعدادات</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ============================================================
+// 1. DATA: 30 PROFESSIONAL DIAGNOSTIC QUESTIONS (4 PILLARS)
+// ============================================================
+const PILLARS = [
+  {
+    id: 'marketing',
+    title: 'التسويق والاستراتيجية وبناء العلامة التجارية',
+    shortTitle: 'التسويق والاستراتيجية',
+    color: '#2563eb',
+    icon: '📣',
+    questions: [
+      { id: 1, text: 'لدى المشروع تحديد دقيق ومكتوب لشخصية العميل المثالي (Buyer Persona) ومشاكله واحتياجاته.' },
+      { id: 2, text: 'يمتلك المشروع عرض قيمة فريد (UVP) يميزه بوضوح عن المنافسين في السوق.' },
+      { id: 3, text: 'توجد خطة تسويقية مكتوبة بأهداف شهرية وربع سنوية ومؤشرات أداء واضحة.' },
+      { id: 4, text: 'الهوية البصرية ونبرة الصوت متسقة واحترافية عبر جميع نقاط التواصل مع العميل.' },
+      { id: 5, text: 'ينتج المشروع محتوى تسويقياً قيّماً ومنتظماً يجذب العملاء المحتملين دون الاعتماد الكلي على الإعلانات.' },
+      { id: 6, text: 'يمتلك المشروع موقعاً إلكترونياً أو صفحات هبوط مهيأة لتحويل الزوار إلى عملاء (CRO).' },
+      { id: 7, text: 'توجد استراتيجية فعالة للاحتفاظ بالعملاء الحاليين وإعادة الشراء (Retention & Loyalty).' },
+      { id: 8, text: 'يتم تحليل المنافسين ودراسة اتجاهات السوق بشكل دوري (كل ربع سنة على الأقل).' }
+    ]
+  },
+  {
+    id: 'advertising',
+    title: 'الإعلان المدفوع وجذب العملاء (Performance Ads)',
+    shortTitle: 'الإعلان المدفوع',
+    color: '#7c3aed',
+    icon: '🎯',
+    questions: [
+      { id: 9, text: 'أدوات التتبع (Pixel / Conversion API / Google Analytics) مفعّلة وتعمل بدقة لقياس كل عملية تحويل.' },
+      { id: 10, text: 'يتم حساب العائد على الإنفاق الإعلاني (ROAS) وتكلفة الاستحواذ على العميل (CAC) لكل حملة.' },
+      { id: 11, text: 'تُجرى اختبارات A/B منظمة للتصاميم، النصوص الإعلانية، والجماهير المستهدفة بشكل مستمر.' },
+      { id: 12, text: 'تعتمد الحملات على قمع تسويقي متكامل (توعية، اهتمام، إعادة استهداف، تحويل) وليس البيع المباشر فقط.' },
+      { id: 13, text: 'لا يعتمد المشروع على منصة إعلانية واحدة فقط بل ينوع قنوات جلب العملاء لتقليل المخاطر.' },
+      { id: 14, text: 'يتم توجيه الإعلانات إلى صفحات هبوط مخصصة وسريعة تتطابق مع الرسالة الإعلانية.' },
+      { id: 15, text: 'يوجد توازن صحي بين الميزانية الإعلانية المخصصة لجلب عملاء جدد وميزانية إعادة الاستهداف.' }
+    ]
+  },
+  {
+    id: 'management',
+    title: 'إدارة البزنس والعمليات والفريق',
+    shortTitle: 'إدارة البزنس والعمليات',
+    color: '#059669',
+    icon: '⚙️',
+    questions: [
+      { id: 16, text: 'توجد إجراءات تشغيل قياسية مكتوبة (SOPs) للمهام المتكررة تضمن استمرار العمل دون اعتماد كامل على المؤسس.' },
+      { id: 17, text: 'الأدوار والمسؤوليات ومؤشرات الأداء (KPIs) واضحة ومحددة لكل فرد في الفريق.' },
+      { id: 18, text: 'يستخدم المشروع نظاماً لإدارة علاقات العملاء (CRM) لمتابعة المبيعات والعملاء المحتملين دون فقدانهم.' },
+      { id: 19, text: 'تُعقد اجتماعات مراجعة أداء أسبوعية/شهرية منظمة لاتخاذ قرارات مبنية على البيانات.' },
+      { id: 20, text: 'جودة الخدمة أو المنتج ثابتة، وتوجد آلية رسمية لقياس رضا العملاء ومعالجة الشكاوى بسرعة.' },
+      { id: 21, text: 'يستفيد المشروع من الأتمتة والأدوات التقنية لتقليل العمل اليدوي والأخطاء التشغيلية.' },
+      { id: 22, text: 'توجد عملية واضحة ومنظمة لتوظيف وتدريب وتأهيل الموظفين الجدد.' },
+      { id: 23, text: 'لدى الإدارة رؤية استراتيجية واضحة للتوسع والنمو خلال الـ 12 شهراً القادمة.' }
+    ]
+  },
+  {
+    id: 'finance',
+    title: 'الإدارة المالية والربحية والتدفق النقدي',
+    shortTitle: 'الإدارة المالية',
+    color: '#d97706',
+    icon: '💰',
+    questions: [
+      { id: 24, text: 'الحسابات المالية للمشروع مفصولة تماماً عن الحسابات الشخصية للمالك أو الشركاء.' },
+      { id: 25, text: 'يصدر المشروع قوائم مالية شهرية دقيقة (قائمة الدخل، التدفقات النقدية) باستخدام نظام محاسبي.' },
+      { id: 26, text: 'تُعرف هوامش الربح الإجمالي والصافي بدقة لكل منتج أو خدمة يتم بيعها.' },
+      { id: 27, text: 'التسعير مبني على دراسة التكاليف الحقيقية والقيمة المقدمة وليس مجرد تقليد للمنافسين.' },
+      { id: 28, text: 'يمتلك المشروع احتياطياً نقدياً (Cash Reserve) يغطي مصاريف التشغيل لمدة 3 أشهر على الأقل.' },
+      { id: 29, text: 'يتم إعداد موازنة تقديرية (Budget) للتدفقات النقدية ومراقبة نقطة التعادل (Break-even Point) شهرياً.' },
+      { id: 30, text: 'تتم متابعة الذمم المدينة (المستحقات لدى العملاء) والمخزون بكفاءة لتجنب تجميد السيولة.' }
+    ]
+  }
+];
+
+const SCALE_OPTIONS = [
+  { value: 1, label: 'غير مطبق إطلاقاً' },
+  { value: 2, label: 'مطبق بشكل ضعيف' },
+  { value: 3, label: 'مطبق جزئياً' },
+  { value: 4, label: 'مطبق بشكل جيد' },
+  { value: 5, label: 'مطبق باحترافية عالية' }
+];
+
+// ============================================================
+// 2. APPLICATION STATE
+// ============================================================
+// Supabase (public publishable key — safe in the browser; RLS allows insert only)
+const SUPABASE_URL = 'https://csehhfftneoszwvykqjp.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_b63dw9KsAS5vkfKhcjDVGQ_Oz_Vj3Vv';
+
+let state = {
+  business: { name: '', sector: '', age: '', team: '', challenge: '' },
+  isDemo: false,
+  answers: {}, // { questionId: 1..5 }
+  currentPillarIdx: 0,
+  scores: null,
+  reportData: null,
+  radarChart: null,
+  barChart: null
+};
+
+// Initialize Environment Badge
+window.addEventListener('DOMContentLoaded', () => {
+  const badge = document.getElementById('envBadge');
+  if (window.desktopAPI && window.desktopAPI.isDesktop) {
+    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> تطبيق سطح المكتب (PDF أصلي)';
+  } else {
+    badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-blue-400"></span> وضع المتصفح المحلي';
+  }
+  const savedKey = localStorage.getItem('baseera_gemini_key') || '';
+  const savedModel = localStorage.getItem('baseera_gemini_model') || 'gemini-2.5-flash';
+  document.getElementById('apiKeyInput').value = savedKey;
+  document.getElementById('modelSelect').value = savedModel;
+});
+
+function showToast(msg, duration = 3500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.add('hidden'), duration);
+}
+
+function openSettingsModal() {
+  document.getElementById('settingsModal').classList.remove('hidden');
+  document.getElementById('settingsModal').classList.add('flex');
+}
+function closeSettingsModal() {
+  document.getElementById('settingsModal').classList.add('hidden');
+  document.getElementById('settingsModal').classList.remove('flex');
+}
+function saveSettings() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  const model = document.getElementById('modelSelect').value;
+  localStorage.setItem('baseera_gemini_key', key);
+  localStorage.setItem('baseera_gemini_model', model);
+  closeSettingsModal();
+  showToast(key ? '✅ تم حفظ مفتاح Gemini AI بنجاح' : 'ℹ️ تم التبديل إلى محرك التحليل المحلي');
+}
+
+function goHome() {
+  document.getElementById('introSection').classList.remove('hidden');
+  document.getElementById('quizSection').classList.add('hidden');
+  document.getElementById('loadingSection').classList.add('hidden');
+  document.getElementById('reportSection').classList.add('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ============================================================
+// 3. QUIZ FLOW & DEMO FILL
+// ============================================================
+function startAssessment(e) {
+  e.preventDefault();
+  state.business = {
+    name: document.getElementById('bizName').value.trim(),
+    sector: document.getElementById('bizSector').value,
+    age: document.getElementById('bizAge').value,
+    team: document.getElementById('bizTeam').value,
+    challenge: document.getElementById('bizChallenge').value.trim()
+  };
+  state.answers = {};
+  state.currentPillarIdx = 0;
+  state.isDemo = false;
+
+  document.getElementById('introSection').classList.add('hidden');
+  document.getElementById('quizSection').classList.remove('hidden');
+  renderPillar();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function runDemoFill() {
+  document.getElementById('bizName').value = 'متجر أفق للتجارة الإلكترونية';
+  document.getElementById('bizSector').value = 'التجارة الإلكترونية';
+  document.getElementById('bizAge').value = '1 - 3 سنوات (مرحلة النمو المبكر)';
+  document.getElementById('bizTeam').value = 'فريق صغير (2 - 5)';
+  document.getElementById('bizChallenge').value = 'ارتفاع تكلفة الإعلانات وضعف إعادة الشراء مع عدم وضوح صافي الربح الشهري';
+
+  state.business = {
+    name: 'متجر أفق للتجارة الإلكترونية',
+    sector: 'التجارة الإلكترونية',
+    age: '1 - 3 سنوات (مرحلة النمو المبكر)',
+    team: 'فريق صغير (2 - 5)',
+    challenge: 'ارتفاع تكلفة الإعلانات وضعف إعادة الشراء مع عدم وضوح صافي الربح الشهري'
+  };
+
+  // Realistic mixed scores
+  const demoPattern = [
+    4, 3, 2, 4, 3, 3, 2, 2, // Marketing
+    2, 2, 1, 2, 2, 3, 2,    // Advertising (weakest)
+    3, 4, 2, 3, 4, 3, 2, 4, // Management
+    4, 2, 2, 3, 2, 2, 3     // Finance
+  ];
+  state.answers = {};
+  demoPattern.forEach((val, idx) => { state.answers[idx + 1] = val; });
+  state.isDemo = true;
+
+  document.getElementById('introSection').classList.add('hidden');
+  generateReport();
+}
+
+function renderPillar() {
+  const pillar = PILLARS[state.currentPillarIdx];
+  document.getElementById('pillarBadge').textContent = `المحور ${state.currentPillarIdx + 1} من 4`;
+  document.getElementById('pillarTitle').textContent = `${pillar.icon} ${pillar.title}`;
+
+  // Tabs
+  const tabsHtml = PILLARS.map((p, idx) => {
+    const answeredInPillar = p.questions.filter(q => state.answers[q.id]).length;
+    const isActive = idx === state.currentPillarIdx;
+    const isDone = answeredInPillar === p.questions.length;
+    return `
+      <button onclick="jumpToPillar(${idx})" class="text-right px-3 py-2 rounded-xl border text-xs font-bold transition flex items-center justify-between ${
+        isActive ? 'bg-blue-50 border-blue-600 text-blue-800' :
+        isDone ? 'bg-emerald-50 border-emerald-200 text-emerald-800' :
+        'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+      }">
+        <span class="truncate">${p.icon} ${p.shortTitle}</span>
+        <span class="mr-1 font-extrabold">${answeredInPillar}/${p.questions.length}</span>
+      </button>
+    `;
+  }).join('');
+  document.getElementById('pillarTabs').innerHTML = tabsHtml;
+
+  // Questions
+  const qHtml = pillar.questions.map(q => {
+    const currentVal = state.answers[q.id];
+    const optsHtml = SCALE_OPTIONS.map(opt => `
+      <button type="button" onclick="selectAnswer(${q.id}, ${opt.value})"
+        class="option-card px-3 py-2.5 rounded-xl border text-center cursor-pointer ${
+          currentVal === opt.value ? 'selected' : 'border-slate-200 bg-white'
+        }">
+        <div class="text-base font-black ${currentVal === opt.value ? 'text-blue-700' : 'text-slate-700'}">${opt.value}</div>
+        <div class="text-[11px] font-semibold text-slate-600 leading-tight mt-0.5">${opt.label}</div>
+      </button>
+    `).join('');
+
+    return `
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-start gap-3 mb-4">
+          <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">${q.id}</span>
+          <p class="font-bold text-slate-800 text-base leading-relaxed">${q.text}</p>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">${optsHtml}</div>
+      </div>
+    `;
+  }).join('');
+  document.getElementById('questionsContainer').innerHTML = qHtml;
+
+  updateProgress();
+  document.getElementById('prevPillarBtn').style.visibility = state.currentPillarIdx === 0 ? 'hidden' : 'visible';
+  const isLast = state.currentPillarIdx === PILLARS.length - 1;
+  document.getElementById('nextPillarBtn').classList.toggle('hidden', isLast);
+  document.getElementById('submitQuizBtn').classList.toggle('hidden', !isLast);
+}
+
+function selectAnswer(qId, value) {
+  state.answers[qId] = value;
+  renderPillar();
+}
+
+function jumpToPillar(idx) {
+  state.currentPillarIdx = idx;
+  renderPillar();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function changePillar(delta) {
+  const next = state.currentPillarIdx + delta;
+  if (next >= 0 && next < PILLARS.length) {
+    state.currentPillarIdx = next;
+    renderPillar();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+function updateProgress() {
+  const count = Object.keys(state.answers).length;
+  document.getElementById('progressText').textContent = `${count} / 30`;
+  document.getElementById('progressBar').style.width = `${Math.round((count / 30) * 100)}%`;
+}
+
+// ============================================================
+// 4. SCORING ENGINE & AI / LOCAL REPORT GENERATION
+// ============================================================
+function calculateScores() {
+  const pillarScores = PILLARS.map(p => {
+    const max = p.questions.length * 5;
+    const sum = p.questions.reduce((acc, q) => acc + (state.answers[q.id] || 0), 0);
+    const pct = Math.round((sum / max) * 100);
+    const weakQuestions = p.questions.filter(q => (state.answers[q.id] || 0) <= 2);
+    const strongQuestions = p.questions.filter(q => (state.answers[q.id] || 0) >= 4);
+    return { ...p, sum, max, pct, weakQuestions, strongQuestions };
+  });
+
+  const totalSum = pillarScores.reduce((a, b) => a + b.sum, 0);
+  const totalPct = Math.round((totalSum / 150) * 100);
+
+  let maturity = { label: 'مرحلة تأسيسية (يحتاج إعادة بناء)', color: 'red' };
+  if (totalPct >= 80) maturity = { label: 'مستوى رائد (جاهز للتوسع السريع)', color: 'emerald' };
+  else if (totalPct >= 65) maturity = { label: 'مستوى متقدم (أداء جيد مع فرص تحسين)', color: 'blue' };
+  else if (totalPct >= 45) maturity = { label: 'مرحلة النمو (يحتاج ضبط الأنظمة)', color: 'amber' };
+
+  return { totalPct, maturity, pillarScores };
+}
+
+async function generateReport() {
+  const answeredCount = Object.keys(state.answers).length;
+  if (answeredCount < 30) {
+    showToast(`⚠️ يرجى الإجابة عن جميع الأسئلة (تمت الإجابة عن ${answeredCount} من 30)`);
+    return;
+  }
+
+  document.getElementById('quizSection').classList.add('hidden');
+  document.getElementById('loadingSection').classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  state.scores = calculateScores();
+  const apiKey = localStorage.getItem('baseera_gemini_key') || '';
+  const model = localStorage.getItem('baseera_gemini_model') || 'gemini-2.5-flash';
+
+  let usedAI = false;
+  if (apiKey) {
+    try {
+      document.getElementById('loadingSubtext').textContent = 'جارٍ الاتصال بـ Gemini AI لصياغة التقرير الاستشاري المخصص...';
+      state.reportData = await fetchGeminiReport(apiKey, model, state.business, state.scores);
+      usedAI = true;
+    } catch (err) {
+      console.error('Gemini API Error:', err);
+      showToast('⚠️ تعذر الاتصال بـ Gemini AI، تم توليد التقرير عبر المحرك الخبير المحلي');
+      state.reportData = buildLocalExpertReport(state.business, state.scores);
+    }
+  } else {
+    await new Promise(r => setTimeout(r, 700));
+    state.reportData = buildLocalExpertReport(state.business, state.scores);
+  }
+
+  renderReport(usedAI);
+  saveSubmission(usedAI);
+}
+
+// Save the completed assessment to Supabase (fire-and-forget; never blocks the report)
+async function saveSubmission(usedAI) {
+  try {
+    const clip = (s, n) => (s || '').toString().slice(0, n);
+    const answers = {};
+    Object.keys(state.answers).forEach(k => { answers[k] = state.answers[k]; });
+    const payload = {
+      business_name: clip(state.business.name, 200) || 'بدون اسم',
+      sector: clip(state.business.sector, 120),
+      business_age: clip(state.business.age, 120),
+      team_size: clip(state.business.team, 120),
+      challenge: clip(state.business.challenge, 1000),
+      answers,
+      total_pct: state.scores.totalPct,
+      maturity: clip(state.scores.maturity.label, 200),
+      pillar_scores: state.scores.pillarScores.map(p => ({ id: p.id, title: p.shortTitle, pct: p.pct, sum: p.sum, max: p.max })),
+      used_ai: !!usedAI,
+      is_demo: !!state.isDemo,
+      page_url: clip(location.href, 500),
+      user_agent: clip(navigator.userAgent, 500)
+    };
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/baseera_submissions`, {
+      method: 'POST',
+      keepalive: true,
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Content-Type': 'application/json',
+        'Prefer': 'return=minimal'
+      },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) console.warn('Baseera save failed:', res.status, await res.text());
+  } catch (err) {
+    console.warn('Baseera save error:', err);
+  }
+}
+
+async function fetchGeminiReport(apiKey, model, biz, scores) {
+  const summaryLines = scores.pillarScores.map(p => {
+    const weaks = p.weakQuestions.map(q => q.text).join(' | ') || 'لا توجد نقاط ضعف حرجة';
+    return `- ${p.title}: ${p.pct}% (أضعف النقاط: ${weaks})`;
+  }).join('\n');
+
+  const prompt = `أنت مستشار أعمال وتسويق وإدارة مالية خبير. حلل نتائج التقييم التالي وأرجع الإجابة بصيغة JSON فقط بدون أي نص خارج JSON:
+اسم المشروع: ${biz.name}
+القطاع: ${biz.sector}
+عمر المشروع: ${biz.age}
+حجم الفريق: ${biz.team}
+التحدي الرئيسي: ${biz.challenge || 'غير محدد'}
+النتيجة الإجمالية: ${scores.totalPct}% (${scores.maturity.label})
+نتائج المحاور:
+${summaryLines}
+
+أرجع JSON مطابق تماماً لهذا الهيكل باللغة العربية الفصحى التنفيذية:
+{
+  "executiveSummary": "فقرة تحليلية عميقة من 4-5 أسطر تلخص الوضع الحالي للمشروع",
+  "criticalGaps": [
+    {"title": "عنوان الثغرة 1", "impact": "أثرها السلبي المباشر", "quickFix": "الإصلاح السريع خلال أسبوع"},
+    {"title": "عنوان الثغرة 2", "impact": "...", "quickFix": "..."},
+    {"title": "عنوان الثغرة 3", "impact": "...", "quickFix": "..."}
+  ],
+  "strengths": [
+    {"title": "نقطة قوة 1", "leverage": "كيف نستثمرها لزيادة المبيعات"},
+    {"title": "نقطة قوة 2", "leverage": "..."},
+    {"title": "نقطة قوة 3", "leverage": "..."}
+  ],
+  "pillarAnalysis": [
+    {"id": "marketing", "diagnosis": "تشخيص المحور", "recommendations": ["توصية عملية 1", "توصية عملية 2", "توصية عملية 3"]},
+    {"id": "advertising", "diagnosis": "...", "recommendations": ["...", "...", "..."]},
+    {"id": "management", "diagnosis": "...", "recommendations": ["...", "...", "..."]},
+    {"id": "finance", "diagnosis": "...", "recommendations": ["...", "...", "..."]}
+  ],
+  "roadmap": [
+    {"phase": "الأيام 1 - 30 (إيقاف النزيف والضبط)", "tasks": ["مهمة 1", "مهمة 2", "مهمة 3"]},
+    {"phase": "الأيام 31 - 60 (البناء والتحسين)", "tasks": ["مهمة 1", "مهمة 2", "مهمة 3"]},
+    {"phase": "الأيام 61 - 90 (التوسع ومضاعفة العائد)", "tasks": ["مهمة 1", "مهمة 2", "مهمة 3"]}
+  ]
+}`;
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { responseMimeType: 'application/json', temperature: 0.4 }
+    })
+  });
+
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  return JSON.parse(rawText);
+}
+
+// Smart Local Expert Fallback Engine (Works 100% offline with tailored outputs)
+function buildLocalExpertReport(biz, scores) {
+  const sorted = [...scores.pillarScores].sort((a, b) => a.pct - b.pct);
+  const weakest = sorted[0];
+  const secondWeakest = sorted[1];
+  const strongest = sorted[sorted.length - 1];
+
+  const allWeakQs = scores.pillarScores
+    .flatMap(p => p.weakQuestions.map(q => ({ pillar: p.shortTitle, text: q.text, score: state.answers[q.id] })))
+    .sort((a, b) => a.score - b.score);
+
+  const gaps = (allWeakQs.length >= 3 ? allWeakQs.slice(0, 3) : [
+    { pillar: weakest.shortTitle, text: `انخفاض الأداء في محور ${weakest.shortTitle} (${weakest.pct}%)` },
+    { pillar: secondWeakest.shortTitle, text: `فجوات تشغيلية في محور ${secondWeakest.shortTitle} (${secondWeakest.pct}%)` },
+    { pillar: 'التكامل العام', text: 'الحاجة لربط مؤشرات التسويق بالمردود المالي الفعلي' }
+  ]).map(g => ({
+    title: `فجوة في ${g.pillar}`,
+    impact: g.text,
+    quickFix: `تخصيص مسؤول مباشر لوضع إجراء قياسي ومؤشر قياس أسبوعي لمعالجة هذه النقطة خلال 7 أيام.`
+  }));
+
+  const allStrongQs = scores.pillarScores
+    .flatMap(p => p.strongQuestions.map(q => ({ pillar: p.shortTitle, text: q.text })));
+
+  const strengths = (allStrongQs.length >= 2 ? allStrongQs.slice(0, 3) : [
+    { pillar: strongest.shortTitle, text: `تفوق نسبي في محور ${strongest.shortTitle} بنسبة ${strongest.pct}%` },
+    { pillar: 'جاهزية التطوير', text: 'وعي الإدارة بضرورة التشخيص المبني على البيانات' }
+  ]).map(s => ({
+    title: `قوة في ${s.pillar}`,
+    leverage: `${s.text} — يُنصح بتوثيق هذه الميزة وتحويلها إلى رسالة رئيسية في حملاتك التسويقية.`
+  }));
+
+  const recsMap = {
+    marketing: [
+      'صياغة وثيقة واضحة لشخصية العميل المثالي (Buyer Persona) وعرض القيمة الفريد (UVP).',
+      'بناء خطة محتوى أسبوعية تركز على معالجة اعتراضات العملاء وإظهار قصص النجاح.',
+      'تفعيل برنامج لإعادة الشراء والتواصل الدوري مع العملاء السابقين عبر واتساب أو البريد الإلكتروني.'
+    ],
+    advertising: [
+      'مراجعة وتفعيل أدوات التتبع (Pixel و Conversion API) فوراً قبل ضخ أي ميزانية إعلانية جديدة.',
+      'تقسيم الميزانية وفق قمع تسويقي: 60% جذب عملاء جدد، 25% إعادة استهداف، 15% اختبار أفكار جديدة (A/B Testing).',
+      'ربط كل حملة إعلانية بصفحة هبوط مخصصة وسريعة مع تتبع دقيق لـ ROAS و CAC أسبوعياً.'
+    ],
+    management: [
+      'كتابة إجراءات التشغيل القياسية (SOPs) لأهم 5 مهام يومية لتقليل الاعتماد على المؤسس.',
+      'تفعيل نظام CRM بسيط لتتبع كل عميل محتمل من أول تواصل حتى إغلاق البيع.',
+      'اعتماد اجتماع أسبوعي مدته 30 دقيقة لمراجعة مؤشرات الأداء (KPIs) وحل العوائق التشغيلية.'
+    ],
+    finance: [
+      'الفصل التام بين الحسابات البنكية للمشروع والمصاريف الشخصية وإصدار قائمة دخل شهرية منتظمة.',
+      'حساب هامش الربح الصافي لكل منتج/خدمة وإعادة تسعير المنتجات ذات الهامش المنخفض.',
+      'بناء احتياطي نقدي طارئ تدريجياً وتحديد نقطة التعادل الشهرية (Break-even) لمراقبة السيولة.'
+    ]
+  };
+
+  return {
+    executiveSummary: `حقق مشروع "${biz.name}" في قطاع ${biz.sector} نتيجة إجمالية قدرها ${scores.totalPct}% (${scores.maturity.label}). يُظهر التحليل أن أبرز نقطة قوة تكمن في محور "${strongest.shortTitle}" (${strongest.pct}%)، بينما يمثل محور "${weakest.shortTitle}" (${weakest.pct}%) التحدي الأكبر الذي يضغط على النمو والربحية. ${biz.challenge ? `مع الأخذ بالاعتبار التحدي الرئيسي المذكور (${biz.challenge})، ` : ''}تتطلب المرحلة القادمة تركيزاً مكثفاً على إغلاق الثغرات الحرجة في ${weakest.shortTitle} و${secondWeakest.shortTitle} قبل التوسع في الإنفاق.`,
+    criticalGaps: gaps,
+    strengths,
+    pillarAnalysis: scores.pillarScores.map(p => ({
+      id: p.id,
+      diagnosis: p.pct >= 75
+        ? `أداء قوي ومتماسك (${p.pct}%). المطلوب الآن هو التوسع المنهجي وأتمتة العمليات للحفاظ على التفوق.`
+        : p.pct >= 50
+        ? `أداء متوسط (${p.pct}%). الأساسيات موجودة لكن غياب التوثيق والقياس المستمر يحد من مضاعفة النتائج.`
+        : `أداء حرج (${p.pct}%) يتطلب تدخلاً عاجلاً لوقف هدر الموارد وبناء أساس تشغيلي سليم.`,
+      recommendations: recsMap[p.id]
+    })),
+    roadmap: [
+      {
+        phase: 'الأيام 1 - 30 (إيقاف النزيف والضبط)',
+        tasks: [
+          `معالجة الثغرات العاجلة في محور ${weakest.shortTitle} وتفعيل أدوات القياس والتتبع.`,
+          'فصل الحسابات المالية وحساب التكلفة الحقيقية وهوامش الربح لكل منتج/خدمة.',
+          'تحديد 5 مؤشرات أداء رئيسية (KPIs) تُراقب أسبوعياً في لوحة متابعة واحدة.'
+        ]
+      },
+      {
+        phase: 'الأيام 31 - 60 (البناء وتحسين التحويل)',
+        tasks: [
+          `إعادة هيكلة العمليات في محور ${secondWeakest.shortTitle} وتوثيق الإجراءات (SOPs).`,
+          'إطلاق حملات إعادة استهداف وتحسين صفحات الهبوط لرفع معدل التحويل.',
+          'تفعيل نظام CRM ومتابعة العملاء الحاليين لرفع نسبة تكرار الشراء.'
+        ]
+      },
+      {
+        phase: 'الأيام 61 - 90 (التوسع ومضاعفة العائد)',
+        tasks: [
+          'مضاعفة الميزانية تدريجياً على القنوات الإعلانية الأكثر ربحية (أعلى ROAS).',
+          'بناء خطة توسع ربع سنوية وتقييم احتياجات التوظيف أو التفويض.',
+          'إعادة إجراء اختبار بصيرة الأعمال لقياس التحسن الكمي في المحاور الأربعة.'
+        ]
+      }
+    ]
+  };
+}
+
+// ============================================================
+// 5. RENDER REPORT & CHARTS
+// ============================================================
+function renderReport(usedAI) {
+  document.getElementById('loadingSection').classList.add('hidden');
+  document.getElementById('reportSection').classList.remove('hidden');
+
+  const { business, scores, reportData } = state;
+
+  document.getElementById('aiModeBadge').textContent = usedAI
+    ? '🤖 تم التحليل بواسطة Google Gemini AI'
+    : '🧠 تم التحليل بواسطة المحرك الخبير المحلي (أوفلاين)';
+
+  document.getElementById('repBizName').textContent = business.name;
+  document.getElementById('repBizSector').textContent = `القطاع: ${business.sector}`;
+  document.getElementById('repBizAge').textContent = `العمر: ${business.age}`;
+  document.getElementById('repBizTeam').textContent = `الفريق: ${business.team}`;
+  document.getElementById('repDate').textContent = `التاريخ: ${new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' })}`;
+
+  document.getElementById('repTotalScore').textContent = `${scores.totalPct}%`;
+  document.getElementById('repMaturityBadge').textContent = scores.maturity.label;
+
+  if (business.challenge) {
+    document.getElementById('repChallengeBox').classList.remove('hidden');
+    document.getElementById('repChallengeText').textContent = business.challenge;
+  } else {
+    document.getElementById('repChallengeBox').classList.add('hidden');
+  }
+
+  // KPI Cards
+  document.getElementById('kpiGrid').innerHTML = scores.pillarScores.map(p => {
+    const statusColor = p.pct >= 75 ? 'text-emerald-600 bg-emerald-50 border-emerald-200'
+      : p.pct >= 50 ? 'text-amber-600 bg-amber-50 border-amber-200'
+      : 'text-red-600 bg-red-50 border-red-200';
+    return `
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-2xl">${p.icon}</span>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${statusColor}">${p.pct}%</span>
+        </div>
+        <h4 class="font-extrabold text-slate-800 text-sm mb-2">${p.shortTitle}</h4>
+        <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+          <div class="h-2 rounded-full" style="width:${p.pct}%; background-color:${p.color}"></div>
+        </div>
+        <div class="text-xs text-slate-500 mt-2">${p.sum} من ${p.max} نقطة</div>
+      </div>
+    `;
+  }).join('');
+
+  // Executive Summary
+  document.getElementById('repSummary').textContent = reportData.executiveSummary;
+
+  // Critical Gaps
+  document.getElementById('repGaps').innerHTML = (reportData.criticalGaps || []).map((g, i) => `
+    <div class="bg-white rounded-xl p-4 border border-red-100">
+      <div class="font-extrabold text-red-800 text-sm mb-1">${i + 1}. ${g.title}</div>
+      <p class="text-xs text-slate-600 mb-2"><strong>الأثر:</strong> ${g.impact}</p>
+      <p class="text-xs text-emerald-700 bg-emerald-50 p-2 rounded-lg"><strong>⚡ الإصلاح السريع:</strong> ${g.quickFix}</p>
+    </div>
+  `).join('');
+
+  // Strengths
+  document.getElementById('repStrengths').innerHTML = (reportData.strengths || []).map((s, i) => `
+    <div class="bg-white rounded-xl p-4 border border-emerald-100">
+      <div class="font-extrabold text-emerald-800 text-sm mb-1">${i + 1}. ${s.title}</div>
+      <p class="text-xs text-slate-600 leading-relaxed">${s.leverage}</p>
+    </div>
+  `).join('');
+
+  // Detailed Pillar Analysis
+  document.getElementById('repPillarDetails').innerHTML = scores.pillarScores.map(p => {
+    const analysis = (reportData.pillarAnalysis || []).find(a => a.id === p.id) || { diagnosis: '', recommendations: [] };
+    return `
+      <div class="border border-slate-200 rounded-2xl p-5 print-break-avoid">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
+          <h4 class="font-extrabold text-slate-900 text-base">${p.icon} ${p.title}</h4>
+          <span class="px-3 py-1 rounded-full text-xs font-extrabold text-white" style="background-color:${p.color}">${p.pct}%</span>
+        </div>
+        <p class="text-sm text-slate-700 mb-3 leading-relaxed">${analysis.diagnosis}</p>
+        <ul class="space-y-1.5">
+          ${(analysis.recommendations || []).map(rec => `
+            <li class="text-sm text-slate-700 flex items-start gap-2">
+              <span class="text-blue-600 font-bold">✓</span>
+              <span>${rec}</span>
+            </li>
+          `).join('')}
+        </ul>
+      </div>
+    `;
+  }).join('');
+
+  // 90-Day Roadmap
+  document.getElementById('repRoadmap').innerHTML = (reportData.roadmap || []).map((phase, idx) => {
+    const colors = ['border-red-200 bg-red-50/40', 'border-blue-200 bg-blue-50/40', 'border-emerald-200 bg-emerald-50/40'];
+    return `
+      <div class="rounded-2xl border p-5 ${colors[idx % 3]}">
+        <div class="font-extrabold text-slate-900 text-sm mb-3">${phase.phase}</div>
+        <ul class="space-y-2">
+          ${(phase.tasks || []).map(t => `
+            <li class="text-xs text-slate-700 leading-relaxed flex items-start gap-2">
+              <span class="font-bold text-slate-900">•</span>
+              <span>${t}</span>
+            </li>
+          `).join('')}
+        </ul>
+      </div>
+    `;
+  }).join('');
+
+  renderCharts(scores.pillarScores);
+}
+
+function renderCharts(pillarScores) {
+  if (state.radarChart) state.radarChart.destroy();
+  if (state.barChart) state.barChart.destroy();
+
+  const labels = pillarScores.map(p => p.shortTitle);
+  const dataVals = pillarScores.map(p => p.pct);
+  const bgColors = pillarScores.map(p => p.color);
+
+  const radarCanvas = document.getElementById('radarChart');
+  const barCanvas = document.getElementById('barChart');
+
+  state.radarChart = new Chart(radarCanvas, {
+    type: 'radar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'نسبة النضج %',
+        data: dataVals,
+        backgroundColor: 'rgba(37, 99, 235, 0.2)',
+        borderColor: '#1d4ed8',
+        borderWidth: 2.5,
+        pointBackgroundColor: '#1d4ed8',
+        pointRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: {
+        onComplete: () => syncChartsToImages()
+      },
+      scales: {
+        r: {
+          min: 0,
+          max: 100,
+          ticks: { stepSize: 20, font: { family: 'Cairo' } },
+          pointLabels: { font: { family: 'Cairo', size: 12, weight: 'bold' } }
+        }
+      },
+      plugins: { legend: { display: false } }
+    }
+  });
+
+  state.barChart = new Chart(barCanvas, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'الأداء %',
+        data: dataVals,
+        backgroundColor: bgColors,
+        borderRadius: 8,
+        barThickness: 36
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: {
+        onComplete: () => syncChartsToImages()
+      },
+      scales: {
+        y: { beginAtZero: true, max: 100, ticks: { font: { family: 'Cairo' } } },
+        x: { ticks: { font: { family: 'Cairo', weight: 'bold' } } }
+      },
+      plugins: { legend: { display: false } }
+    }
+  });
+}
+
+// Convert Chart canvases to crisp static images for guaranteed PDF/Print rendering
+function syncChartsToImages() {
+  try {
+    if (state.radarChart) {
+      document.getElementById('radarChartImg').src = state.radarChart.toBase64Image('image/png', 1);
+    }
+    if (state.barChart) {
+      document.getElementById('barChartImg').src = state.barChart.toBase64Image('image/png', 1);
+    }
+  } catch (e) {}
+}
+
+function toggleChartsForPrint(useImages) {
+  document.getElementById('radarChart').classList.toggle('hidden', useImages);
+  document.getElementById('radarChartImg').classList.toggle('hidden', !useImages);
+  document.getElementById('barChart').classList.toggle('hidden', useImages);
+  document.getElementById('barChartImg').classList.toggle('hidden', !useImages);
+}
+
+// ============================================================
+// 6. GUARANTEED PRINT & PDF EXPORT (DESKTOP + BROWSER)
+// ============================================================
+async function handlePrintReport() {
+  syncChartsToImages();
+  toggleChartsForPrint(true);
+  await new Promise(r => setTimeout(r, 150));
+
+  if (window.desktopAPI && window.desktopAPI.printReport) {
+    await window.desktopAPI.printReport();
+  } else {
+    window.print();
+  }
+
+  toggleChartsForPrint(false);
+}
+
+async function handleExportPDF() {
+  const btn = document.getElementById('exportPdfBtn');
+  const origHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span>⏳</span><span>جارٍ تجهيز ملف PDF...</span>';
+
+  const fileName = `تقرير-بصيرة-${state.business.name || 'المشروع'}`;
+  syncChartsToImages();
+  toggleChartsForPrint(true);
+  await new Promise(r => setTimeout(r, 200));
+
+  try {
+    // 1. Native Electron Desktop PDF Export (Best Quality + Save Dialog)
+    if (window.desktopAPI && window.desktopAPI.exportPDF) {
+      const result = await window.desktopAPI.exportPDF(fileName);
+      if (result.success) {
+        showToast(`✅ تم حفظ ملف PDF بنجاح في: ${result.filePath}`, 5000);
+      } else if (!result.canceled) {
+        showToast(`❌ خطأ أثناء التصدير: ${result.error}`);
+      }
+    }
+    // 2. Fallback: html2pdf.js in Browser mode
+    else if (typeof html2pdf !== 'undefined') {
+      const element = document.getElementById('printableReport');
+      await html2pdf().set({
+        margin: [8, 8, 8, 8],
+        filename: `${fileName}.pdf`,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+      }).from(element).save();
+      showToast('✅ تم تنزيل ملف PDF بنجاح!');
+    }
+    // 3. Last resort: Browser Print-to-PDF
+    else {
+      window.print();
+    }
+  } catch (err) {
+    console.error(err);
+    showToast('⚠️ تم التحويل لخيار الطباعة لحفظ الملف كـ PDF');
+    window.print();
+  } finally {
+    toggleChartsForPrint(false);
+    btn.disabled = false;
+    btn.innerHTML = origHtml;
+  }
+}
+
+// ============================================================
+// 7. INTERACTIVE AI CONSULTANT CHAT
+// ============================================================
+async function sendChat(e) {
+  e.preventDefault();
+  const input = document.getElementById('chatInput');
+  const question = input.value.trim();
+  if (!question) return;
+
+  const box = document.getElementById('chatMessages');
+  box.innerHTML += `<div class="bg-slate-800 text-white rounded-xl p-3 text-sm mr-8">${escapeHtml(question)}</div>`;
+  input.value = '';
+  box.scrollTop = box.scrollHeight;
+
+  const sendBtn = document.getElementById('chatSendBtn');
+  sendBtn.disabled = true;
+
+  const apiKey = localStorage.getItem('baseera_gemini_key') || '';
+  const model = localStorage.getItem('baseera_gemini_model') || 'gemini-2.5-flash';
+
+  let reply = '';
+  if (apiKey) {
+    try {
+      const context = `أنت مستشار أعمال لمشروع "${state.business.name}" (${state.business.sector}). نتيجته الإجمالية ${state.scores.totalPct}%. نتائج المحاور: ${state.scores.pillarScores.map(p => `${p.shortTitle}: ${p.pct}%`).join(', ')}. أجب بإيجاز واحترافية وعملية باللغة العربية عن سؤال صاحب المشروع: ${question}`;
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: context }] }] })
+      });
+      const data = await res.json();
+      reply = data.candidates?.[0]?.content?.parts?.[0]?.text || 'عذراً، لم أتمكن من توليد إجابة حالياً.';
+    } catch {
+      reply = 'تعذر الاتصال بخدمة Gemini AI. تأكد من صحة المفتاح والاتصال بالإنترنت.';
+    }
+  } else {
+    const weakest = [...state.scores.pillarScores].sort((a, b) => a.pct - b.pct)[0];
+    reply = `بناءً على نتائج مشروعك (${state.scores.totalPct}%)، أنصحك بالتركيز أولاً على محور "${weakest.shortTitle}" (${weakest.pct}%) وتنفيذ مهام المرحلة الأولى من خطة الـ 90 يوماً. لتفعيل الإجابات الحوارية المتقدمة بالذكاء الاصطناعي، أضف مفتاح Gemini API من زر "إعدادات الذكاء الاصطناعي" بالأعلى.`;
+  }
+
+  box.innerHTML += `<div class="bg-blue-50 border border-blue-100 text-slate-800 rounded-xl p-3 text-sm ml-8 whitespace-pre-line">${escapeHtml(reply)}</div>`;
+  box.scrollTop = box.scrollHeight;
+  sendBtn.disabled = false;
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+</script>
+</body>
+</html>

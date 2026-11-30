@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>لوحة الإدارة — بصيرة الأعمال AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    tailwind.config = { theme: { extend: { fontFamily: { sans: ['Cairo', 'sans-serif'] } } } };
+  </script>
+  <style>
+    body { font-family: 'Cairo', system-ui, sans-serif; background: #f1f5f9; color: #0f172a; }
+    .fade-in { animation: fadeIn .25s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .tbl th { position: sticky; top: 0; background: #f8fafc; z-index: 1; }
+    .row:hover { background: #f8fafc; }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- ============ AUTH SCREEN ============ -->
+  <section id="authScreen" class="hidden min-h-screen flex items-center justify-center p-4 fade-in">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200 p-8">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-black text-xl text-white shadow">ب</div>
+        <div>
+          <h1 class="font-extrabold text-lg leading-tight">لوحة إدارة بصيرة الأعمال</h1>
+          <p class="text-xs text-slate-500">دخول المسؤول فقط</p>
+        </div>
+      </div>
+      <form id="authForm" class="space-y-4">
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">البريد الإلكتروني</label>
+          <input id="authEmail" type="email" required dir="ltr" autocomplete="username"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none text-left" />
+        </div>
+        <div>
+          <label class="block text-sm font-bold text-slate-700 mb-1.5">كلمة المرور</label>
+          <input id="authPassword" type="password" required minlength="8" dir="ltr" autocomplete="current-password"
+            class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none text-left" />
+        </div>
+        <div id="authMsg" class="hidden text-sm rounded-xl p-3"></div>
+        <button id="authSubmit" type="submit" class="w-full py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold transition">تسجيل الدخول</button>
+      </form>
+      <button id="authToggle" type="button" class="mt-4 w-full text-sm text-slate-500 hover:text-blue-700 font-semibold">أول مرة؟ أنشئ حساب المسؤول</button>
+      <a href="/" class="block mt-3 text-center text-xs text-slate-400 hover:text-slate-600">← العودة إلى الموقع</a>
+    </div>
+  </section>
+
+  <!-- ============ NOT AN ADMIN ============ -->
+  <section id="deniedScreen" class="hidden min-h-screen flex items-center justify-center p-4 fade-in">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200 p-8 text-center">
+      <div class="text-4xl mb-3">🔒</div>
+      <h2 class="font-extrabold text-lg mb-2">هذا الحساب غير مفعّل كمسؤول بعد</h2>
+      <p class="text-sm text-slate-600 mb-1">تم تسجيل الدخول بـ:</p>
+      <p id="deniedEmail" class="text-sm font-bold text-slate-800 mb-5" dir="ltr"></p>
+      <p class="text-xs text-slate-500 mb-5">يجب إضافة هذا الحساب إلى جدول المسؤولين (baseera_admins) في Supabase، ثم أعد تحميل الصفحة.</p>
+      <div class="flex gap-2 justify-center">
+        <button onclick="location.reload()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm">إعادة المحاولة</button>
+        <button onclick="logout()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">تسجيل الخروج</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DASHBOARD ============ -->
+  <section id="dashScreen" class="hidden fade-in">
+    <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-black text-xl shadow">ب</div>
+          <div>
+            <h1 class="font-extrabold text-lg leading-tight">لوحة الإدارة — بصيرة الأعمال AI</h1>
+            <p id="userEmail" class="text-xs text-slate-300" dir="ltr"></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <a href="/" target="_blank" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-semibold border border-slate-700">🌐 الموقع</a>
+          <button onclick="loadData()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-semibold border border-slate-700">🔄 تحديث</button>
+          <button onclick="logout()" class="px-3 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-sm font-bold">خروج</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+      <!-- KPIs -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="text-xs font-bold text-slate-500 mb-1">إجمالي التقييمات الحقيقية</div>
+          <div id="kpiTotal" class="text-3xl font-black text-slate-900">0</div>
+          <div class="text-xs text-slate-400 mt-1">بدون التجارب السريعة</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="text-xs font-bold text-slate-500 mb-1">متوسط النتيجة</div>
+          <div id="kpiAvg" class="text-3xl font-black text-blue-700">0%</div>
+          <div class="text-xs text-slate-400 mt-1">لكل التقييمات الحقيقية</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="text-xs font-bold text-slate-500 mb-1">آخر 7 أيام</div>
+          <div id="kpiWeek" class="text-3xl font-black text-emerald-600">0</div>
+          <div id="kpiToday" class="text-xs text-slate-400 mt-1">اليوم: 0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="text-xs font-bold text-slate-500 mb-1">تجارب سريعة (تعبئة تجريبية)</div>
+          <div id="kpiDemo" class="text-3xl font-black text-amber-600">0</div>
+          <div class="text-xs text-slate-400 mt-1">زوار جرّبوا الأداة فقط</div>
+        </div>
+      </div>
+
+      <!-- Insights -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="font-extrabold text-slate-900 mb-4">📊 متوسط كل محور</h3>
+          <div id="pillarAvgBox" class="space-y-3"></div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="font-extrabold text-slate-900 mb-4">🏷️ توزيع مستوى النضج</h3>
+          <div id="maturityBox" class="space-y-2"></div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="font-extrabold text-slate-900 mb-4">🏢 أكثر القطاعات</h3>
+          <div id="sectorBox" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Filters + table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm">
+        <div class="p-4 border-b border-slate-100 flex flex-wrap items-center gap-3">
+          <input id="fSearch" type="search" placeholder="🔍 بحث باسم المشروع أو التحدي..."
+            class="flex-1 min-w-[200px] px-4 py-2 rounded-xl border border-slate-300 focus:border-blue-600 outline-none text-sm" />
+          <select id="fSector" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none"><option value="">كل القطاعات</option></select>
+          <select id="fMaturity" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none"><option value="">كل المستويات</option></select>
+          <label class="flex items-center gap-2 text-sm font-semibold text-slate-600 cursor-pointer">
+            <input id="fDemo" type="checkbox" class="w-4 h-4" /> إظهار التجارب السريعة
+          </label>
+          <button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">⬇️ تصدير Excel (CSV)</button>
+        </div>
+        <div class="px-4 py-2 text-xs text-slate-500 border-b border-slate-100" id="countLine"></div>
+        <div class="overflow-auto max-h-[65vh]">
+          <table class="tbl w-full text-sm">
+            <thead>
+              <tr class="text-right text-xs text-slate-500">
+                <th class="px-4 py-3 font-bold">التاريخ</th>
+                <th class="px-4 py-3 font-bold">المشروع</th>
+                <th class="px-4 py-3 font-bold">القطاع</th>
+                <th class="px-4 py-3 font-bold">العمر / الفريق</th>
+                <th class="px-4 py-3 font-bold">النتيجة</th>
+                <th class="px-4 py-3 font-bold">المستوى</th>
+                <th class="px-4 py-3 font-bold">المحاور</th>
+                <th class="px-4 py-3 font-bold"></th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+          <div id="emptyState" class="hidden p-12 text-center text-slate-400">
+            <div class="text-4xl mb-2">📭</div>
+            <div class="font-bold">لا توجد تقييمات مطابقة بعد</div>
+            <div class="text-xs mt-1">عندما يُكمل أي زائر الاختبار على الموقع سيظهر هنا تلقائياً</div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <!-- ============ DETAILS MODAL ============ -->
+  <div id="detailModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-start justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-3xl w-full my-8 shadow-2xl fade-in">
+      <div class="flex items-start justify-between gap-4 p-6 border-b border-slate-100">
+        <div>
+          <h3 id="dName" class="text-xl font-black text-slate-900"></h3>
+          <p id="dMeta" class="text-xs text-slate-500 mt-1"></p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="text-center">
+            <div id="dScore" class="text-3xl font-black text-blue-700"></div>
+            <div id="dMaturity" class="text-[11px] font-bold text-slate-500"></div>
+          </div>
+          <button onclick="closeDetail()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold px-2">&times;</button>
+        </div>
+      </div>
+      <div class="p-6 space-y-5">
+        <div id="dInfo" class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm"></div>
+        <div id="dChallengeBox" class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm">
+          <span class="font-bold text-amber-800">التحدي الرئيسي: </span><span id="dChallenge"></span>
+        </div>
+        <div id="dPillars" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+        <div id="dAnswers" class="space-y-4"></div>
+      </div>
+      <div class="p-4 border-t border-slate-100 flex items-center justify-between">
+        <button id="dDelete" class="px-4 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-sm font-bold">🗑️ حذف هذا التقييم</button>
+        <button onclick="closeDetail()" class="px-5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 left-5 z-[60] hidden bg-slate-900 text-white px-5 py-3 rounded-xl shadow-xl text-sm font-semibold"></div>
+
+<script>
+// ============================================================
+// CONFIG — public publishable key (reads are protected by RLS: admins only)
+// ============================================================
+const SUPABASE_URL = 'https://csehhfftneoszwvykqjp.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_b63dw9KsAS5vkfKhcjDVGQ_Oz_Vj3Vv';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const PILLARS = [
+  {
+    id: 'marketing',
+    title: 'التسويق والاستراتيجية وبناء العلامة التجارية',
+    shortTitle: 'التسويق والاستراتيجية',
+    color: '#2563eb',
+    icon: '📣',
+    questions: [
+      { id: 1, text: 'لدى المشروع تحديد دقيق ومكتوب لشخصية العميل المثالي (Buyer Persona) ومشاكله واحتياجاته.' },
+      { id: 2, text: 'يمتلك المشروع عرض قيمة فريد (UVP) يميزه بوضوح عن المنافسين في السوق.' },
+      { id: 3, text: 'توجد خطة تسويقية مكتوبة بأهداف شهرية وربع سنوية ومؤشرات أداء واضحة.' },
+      { id: 4, text: 'الهوية البصرية ونبرة الصوت متسقة واحترافية عبر جميع نقاط التواصل مع العميل.' },
+      { id: 5, text: 'ينتج المشروع محتوى تسويقياً قيّماً ومنتظماً يجذب العملاء المحتملين دون الاعتماد الكلي على الإعلانات.' },
+      { id: 6, text: 'يمتلك المشروع موقعاً إلكترونياً أو صفحات هبوط مهيأة لتحويل الزوار إلى عملاء (CRO).' },
+      { id: 7, text: 'توجد استراتيجية فعالة للاحتفاظ بالعملاء الحاليين وإعادة الشراء (Retention & Loyalty).' },
+      { id: 8, text: 'يتم تحليل المنافسين ودراسة اتجاهات السوق بشكل دوري (كل ربع سنة على الأقل).' }
+    ]
+  },
+  {
+    id: 'advertising',
+    title: 'الإعلان المدفوع وجذب العملاء (Performance Ads)',
+    shortTitle: 'الإعلان المدفوع',
+    color: '#7c3aed',
+    icon: '🎯',
+    questions: [
+      { id: 9, text: 'أدوات التتبع (Pixel / Conversion API / Google Analytics) مفعّلة وتعمل بدقة لقياس كل عملية تحويل.' },
+      { id: 10, text: 'يتم حساب العائد على الإنفاق الإعلاني (ROAS) وتكلفة الاستحواذ على العميل (CAC) لكل حملة.' },
+      { id: 11, text: 'تُجرى اختبارات A/B منظمة للتصاميم، النصوص الإعلانية، والجماهير المستهدفة بشكل مستمر.' },
+      { id: 12, text: 'تعتمد الحملات على قمع تسويقي متكامل (توعية، اهتمام، إعادة استهداف، تحويل) وليس البيع المباشر فقط.' },
+      { id: 13, text: 'لا يعتمد المشروع على منصة إعلانية واحدة فقط بل ينوع قنوات جلب العملاء لتقليل المخاطر.' },
+      { id: 14, text: 'يتم توجيه الإعلانات إلى صفحات هبوط مخصصة وسريعة تتطابق مع الرسالة الإعلانية.' },
+      { id: 15, text: 'يوجد توازن صحي بين الميزانية الإعلانية المخصصة لجلب عملاء جدد وميزانية إعادة الاستهداف.' }
+    ]
+  },
+  {
+    id: 'management',
+    title: 'إدارة البزنس والعمليات والفريق',
+    shortTitle: 'إدارة البزنس والعمليات',
+    color: '#059669',
+    icon: '⚙️',
+    questions: [
+      { id: 16, text: 'توجد إجراءات تشغيل قياسية مكتوبة (SOPs) للمهام المتكررة تضمن استمرار العمل دون اعتماد كامل على المؤسس.' },
+      { id: 17, text: 'الأدوار والمسؤوليات ومؤشرات الأداء (KPIs) واضحة ومحددة لكل فرد في الفريق.' },
+      { id: 18, text: 'يستخدم المشروع نظاماً لإدارة علاقات العملاء (CRM) لمتابعة المبيعات والعملاء المحتملين دون فقدانهم.' },
+      { id: 19, text: 'تُعقد اجتماعات مراجعة أداء أسبوعية/شهرية منظمة لاتخاذ قرارات مبنية على البيانات.' },
+      { id: 20, text: 'جودة الخدمة أو المنتج ثابتة، وتوجد آلية رسمية لقياس رضا العملاء ومعالجة الشكاوى بسرعة.' },
+      { id: 21, text: 'يستفيد المشروع من الأتمتة والأدوات التقنية لتقليل العمل اليدوي والأخطاء التشغيلية.' },
+      { id: 22, text: 'توجد عملية واضحة ومنظمة لتوظيف وتدريب وتأهيل الموظفين الجدد.' },
+      { id: 23, text: 'لدى الإدارة رؤية استراتيجية واضحة للتوسع والنمو خلال الـ 12 شهراً القادمة.' }
+    ]
+  },
+  {
+    id: 'finance',
+    title: 'الإدارة المالية والربحية والتدفق النقدي',
+    shortTitle: 'الإدارة المالية',
+    color: '#d97706',
+    icon: '💰',
+    questions: [
+      { id: 24, text: 'الحسابات المالية للمشروع مفصولة تماماً عن الحسابات الشخصية للمالك أو الشركاء.' },
+      { id: 25, text: 'يصدر المشروع قوائم مالية شهرية دقيقة (قائمة الدخل، التدفقات النقدية) باستخدام نظام محاسبي.' },
+      { id: 26, text: 'تُعرف هوامش الربح الإجمالي والصافي بدقة لكل منتج أو خدمة يتم بيعها.' },
+      { id: 27, text: 'التسعير مبني على دراسة التكاليف الحقيقية والقيمة المقدمة وليس مجرد تقليد للمنافسين.' },
+      { id: 28, text: 'يمتلك المشروع احتياطياً نقدياً (Cash Reserve) يغطي مصاريف التشغيل لمدة 3 أشهر على الأقل.' },
+      { id: 29, text: 'يتم إعداد موازنة تقديرية (Budget) للتدفقات النقدية ومراقبة نقطة التعادل (Break-even Point) شهرياً.' },
+      { id: 30, text: 'تتم متابعة الذمم المدينة (المستحقات لدى العملاء) والمخزون بكفاءة لتجنب تجميد السيولة.' }
+    ]
+  }
+];
+
+const SCALE_LABELS = { 1: 'غير مطبق إطلاقاً', 2: 'مطبق بشكل ضعيف', 3: 'مطبق جزئياً', 4: 'مطبق بشكل جيد', 5: 'مطبق باحترافية عالية' };
+
+let ALL = [];
+let signUpMode = false;
+let currentId = null;
+
+// ============================================================
+// HELPERS
+// ============================================================
+const $ = (id) => document.getElementById(id);
+function esc(v) {
+  return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function showToast(msg, ms = 3000) {
+  const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.add('hidden'), ms);
+}
+function fmtDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' }) + ' — ' +
+         d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+}
+function fmtDateCSV(iso) {
+  const d = new Date(iso), p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function scoreColor(pct) {
+  return pct >= 75 ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+       : pct >= 50 ? 'text-amber-700 bg-amber-50 border-amber-200'
+       : 'text-red-700 bg-red-50 border-red-200';
+}
+function pillarPct(row, id) {
+  const p = (row.pillar_scores || []).find(x => x.id === id);
+  return p ? p.pct : null;
+}
+function show(screen) {
+  ['authScreen', 'deniedScreen', 'dashScreen'].forEach(s => $(s).classList.toggle('hidden', s !== screen));
+}
+function authMsg(text, kind = 'error') {
+  const m = $('authMsg');
+  m.className = 'text-sm rounded-xl p-3 ' + (kind === 'ok' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-red-50 text-red-800 border border-red-200');
+  m.textContent = text;
+}
+
+// ============================================================
+// AUTH
+// ============================================================
+$('authToggle').addEventListener('click', () => {
+  signUpMode = !signUpMode;
+  $('authSubmit').textContent = signUpMode ? 'إنشاء حساب المسؤول' : 'تسجيل الدخول';
+  $('authToggle').textContent = signUpMode ? 'لديك حساب؟ سجّل الدخول' : 'أول مرة؟ أنشئ حساب المسؤول';
+  $('authPassword').setAttribute('autocomplete', signUpMode ? 'new-password' : 'current-password');
+  $('authMsg').classList.add('hidden');
+});
+
+$('authForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('authEmail').value.trim();
+  const password = $('authPassword').value;
+  const btn = $('authSubmit');
+  btn.disabled = true; btn.textContent = '...';
+  try {
+    if (signUpMode) {
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if (error) throw error;
+      if (data.session) {
+        await afterLogin(data.session.user);
+      } else {
+        authMsg('✅ تم إنشاء الحساب. الخطوة التالية: تفعيل صلاحية المسؤول لهذا الحساب، ثم سجّل الدخول.', 'ok');
+      }
+    } else {
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      await afterLogin(data.user);
+    }
+  } catch (err) {
+    const msg = String(err.message || err);
+    authMsg(
+      /Invalid login/i.test(msg) ? 'البريد أو كلمة المرور غير صحيحة.' :
+      /not confirmed/i.test(msg) ? 'الحساب بانتظار التفعيل. تواصل لتفعيله ثم أعد المحاولة.' :
+      /already registered/i.test(msg) ? 'هذا البريد مسجّل مسبقاً — استخدم تسجيل الدخول.' :
+      /signups not allowed|Signups not allowed/i.test(msg) ? 'إنشاء الحسابات معطّل في قاعدة البيانات.' :
+      'حدث خطأ: ' + msg
+    );
+  } finally {
+    btn.disabled = false;
+    btn.textContent = signUpMode ? 'إنشاء حساب المسؤول' : 'تسجيل الدخول';
+  }
+});
+
+async function afterLogin(user) {
+  const { data, error } = await sb.from('baseera_admins').select('user_id').eq('user_id', user.id).maybeSingle();
+  if (error || !data) {
+    $('deniedEmail').textContent = user.email;
+    show('deniedScreen');
+    return;
+  }
+  $('userEmail').textContent = user.email;
+  show('dashScreen');
+  await loadData();
+}
+
+async function logout() {
+  await sb.auth.signOut();
+  ALL = [];
+  show('authScreen');
+}
+
+// ============================================================
+// DATA
+// ============================================================
+async function loadData() {
+  const { data, error } = await sb.from('baseera_submissions').select('*').order('created_at', { ascending: false }).limit(5000);
+  if (error) { showToast('⚠️ تعذر تحميل البيانات: ' + error.message, 5000); return; }
+  ALL = data || [];
+  buildFilterOptions();
+  render();
+  showToast(`✅ تم تحميل ${ALL.length} تقييم`);
+}
+
+function buildFilterOptions() {
+  const fill = (sel, values, label) => {
+    const cur = sel.value;
+    sel.innerHTML = `<option value="">${label}</option>` + values.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+    sel.value = values.includes(cur) ? cur : '';
+  };
+  fill($('fSector'), [...new Set(ALL.map(r => r.sector).filter(Boolean))].sort(), 'كل القطاعات');
+  fill($('fMaturity'), [...new Set(ALL.map(r => r.maturity).filter(Boolean))].sort(), 'كل المستويات');
+}
+
+function filtered() {
+  const q = $('fSearch').value.trim().toLowerCase();
+  const sector = $('fSector').value, maturity = $('fMaturity').value, demo = $('fDemo').checked;
+  return ALL.filter(r =>
+    (demo || !r.is_demo) &&
+    (!sector || r.sector === sector) &&
+    (!maturity || r.maturity === maturity) &&
+    (!q || (r.business_name || '').toLowerCase().includes(q) || (r.challenge || '').toLowerCase().includes(q))
+  );
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+function render() {
+  const real = ALL.filter(r => !r.is_demo);
+  const now = Date.now(), day = 86400000;
+  const startToday = new Date(); startToday.setHours(0, 0, 0, 0);
+
+  $('kpiTotal').textContent = real.length;
+  $('kpiAvg').textContent = real.length ? Math.round(real.reduce((a, r) => a + r.total_pct, 0) / real.length) + '%' : '—';
+  $('kpiWeek').textContent = real.filter(r => now - new Date(r.created_at).getTime() <= 7 * day).length;
+  $('kpiToday').textContent = 'اليوم: ' + real.filter(r => new Date(r.created_at) >= startToday).length;
+  $('kpiDemo').textContent = ALL.length - real.length;
+
+  // Pillar averages
+  $('pillarAvgBox').innerHTML = PILLARS.map(p => {
+    const vals = real.map(r => pillarPct(r, p.id)).filter(v => v !== null);
+    const avg = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
+    return `<div>
+      <div class="flex justify-between text-xs font-bold mb-1"><span>${p.icon} ${esc(p.shortTitle)}</span><span>${vals.length ? avg + '%' : '—'}</span></div>
+      <div class="w-full bg-slate-100 rounded-full h-2"><div class="h-2 rounded-full" style="width:${avg}%;background:${p.color}"></div></div>
+    </div>`;
+  }).join('');
+
+  const countBox = (box, key) => {
+    const m = {};
+    real.forEach(r => { const k = r[key] || 'غير محدد'; m[k] = (m[k] || 0) + 1; });
+    const arr = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    $(box).innerHTML = arr.length ? arr.map(([k, v]) => `
+      <div class="flex items-center justify-between text-sm">
+        <span class="truncate">${esc(k)}</span>
+        <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-extrabold">${v}</span>
+      </div>`).join('') : '<div class="text-xs text-slate-400">لا توجد بيانات بعد</div>';
+  };
+  countBox('maturityBox', 'maturity');
+  countBox('sectorBox', 'sector');
+
+  // Table
+  const rows = filtered();
+  $('countLine').textContent = `يعرض ${rows.length} من أصل ${ALL.length} تقييم`;
+  $('emptyState').classList.toggle('hidden', rows.length > 0);
+  $('tbody').innerHTML = rows.map(r => `
+    <tr class="row border-t border-slate-100 cursor-pointer" data-id="${esc(r.id)}">
+      <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">${esc(fmtDate(r.created_at))}</td>
+      <td class="px-4 py-3 font-bold text-slate-900">
+        ${esc(r.business_name)}
+        ${r.is_demo ? '<span class="mr-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">تجربة</span>' : ''}
+        ${r.used_ai ? '<span class="mr-1 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-bold">Gemini</span>' : ''}
+      </td>
+      <td class="px-4 py-3 text-slate-600">${esc(r.sector)}</td>
+      <td class="px-4 py-3 text-xs text-slate-500">${esc(r.business_age)}<br>${esc(r.team_size)}</td>
+      <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full border text-xs font-extrabold ${scoreColor(r.total_pct)}">${esc(r.total_pct)}%</span></td>
+      <td class="px-4 py-3 text-xs text-slate-600">${esc(r.maturity)}</td>
+      <td class="px-4 py-3 whitespace-nowrap">${PILLARS.map(p => {
+        const v = pillarPct(r, p.id);
+        return `<span title="${esc(p.shortTitle)}" class="inline-block mx-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold text-white" style="background:${p.color}">${v === null ? '—' : v}</span>`;
+      }).join('')}</td>
+      <td class="px-4 py-3 text-blue-700 text-xs font-bold">عرض ←</td>
+    </tr>`).join('');
+}
+
+$('tbody').addEventListener('click', (e) => {
+  const tr = e.target.closest('tr[data-id]');
+  if (tr) openDetail(tr.dataset.id);
+});
+['fSearch', 'fSector', 'fMaturity', 'fDemo'].forEach(id => $(id).addEventListener('input', render));
+
+// ============================================================
+// DETAIL MODAL
+// ============================================================
+function openDetail(id) {
+  const r = ALL.find(x => x.id === id);
+  if (!r) return;
+  currentId = id;
+  $('dName').textContent = r.business_name;
+  $('dMeta').textContent = fmtDate(r.created_at) + (r.is_demo ? ' — تعبئة تجريبية' : '') + (r.used_ai ? ' — تحليل Gemini' : ' — المحرك المحلي');
+  $('dScore').textContent = r.total_pct + '%';
+  $('dMaturity').textContent = r.maturity || '';
+  $('dInfo').innerHTML = [
+    ['القطاع', r.sector], ['عمر المشروع', r.business_age], ['حجم الفريق', r.team_size], ['الجهاز', (r.user_agent || '').includes('Mobile') ? 'هاتف' : 'كمبيوتر']
+  ].map(([k, v]) => `<div class="bg-slate-50 rounded-xl p-3"><div class="text-[11px] text-slate-500 font-bold">${k}</div><div class="font-bold text-slate-800 text-sm mt-0.5">${esc(v || '—')}</div></div>`).join('');
+  $('dChallengeBox').classList.toggle('hidden', !r.challenge);
+  $('dChallenge').textContent = r.challenge || '';
+  $('dPillars').innerHTML = PILLARS.map(p => {
+    const v = pillarPct(r, p.id);
+    return `<div class="rounded-xl border border-slate-200 p-3">
+      <div class="text-xs font-bold text-slate-600">${p.icon} ${esc(p.shortTitle)}</div>
+      <div class="text-2xl font-black mt-1" style="color:${p.color}">${v === null ? '—' : v + '%'}</div>
+    </div>`;
+  }).join('');
+  const ans = r.answers || {};
+  $('dAnswers').innerHTML = PILLARS.map(p => `
+    <div class="border border-slate-200 rounded-xl overflow-hidden">
+      <div class="px-4 py-2 text-sm font-extrabold text-white" style="background:${p.color}">${p.icon} ${esc(p.title)}</div>
+      <div class="divide-y divide-slate-100">
+        ${p.questions.map(q => {
+          const v = Number(ans[q.id] ?? ans[String(q.id)]);
+          const color = v >= 4 ? 'bg-emerald-100 text-emerald-800' : v === 3 ? 'bg-amber-100 text-amber-800' : 'bg-red-100 text-red-800';
+          return `<div class="px-4 py-2.5 flex items-start justify-between gap-3 text-sm">
+            <span class="text-slate-700"><span class="text-slate-400 font-bold ml-1">${q.id}.</span>${esc(q.text)}</span>
+            <span class="shrink-0 px-2 py-0.5 rounded-lg text-xs font-extrabold ${v ? color : 'bg-slate-100 text-slate-500'}" title="${esc(SCALE_LABELS[v] || '')}">${v ? v + '/5' : '—'}</span>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`).join('');
+  const del = $('dDelete');
+  del.dataset.armed = '';
+  del.textContent = '🗑️ حذف هذا التقييم';
+  $('detailModal').classList.remove('hidden');
+  $('detailModal').classList.add('flex');
+}
+function closeDetail() {
+  $('detailModal').classList.add('hidden');
+  $('detailModal').classList.remove('flex');
+  currentId = null;
+}
+$('detailModal').addEventListener('click', (e) => { if (e.target.id === 'detailModal') closeDetail(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDetail(); });
+
+$('dDelete').addEventListener('click', async () => {
+  const btn = $('dDelete');
+  if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = '⚠️ اضغط مرة ثانية لتأكيد الحذف النهائي'; return; }
+  const id = currentId;
+  const { error } = await sb.from('baseera_submissions').delete().eq('id', id);
+  if (error) { showToast('⚠️ تعذر الحذف: ' + error.message, 5000); return; }
+  ALL = ALL.filter(r => r.id !== id);
+  closeDetail();
+  render();
+  showToast('🗑️ تم حذف التقييم');
+});
+
+// ============================================================
+// CSV EXPORT (UTF-8 BOM so Excel shows Arabic correctly)
+// ============================================================
+function exportCSV() {
+  const rows = filtered();
+  if (!rows.length) { showToast('لا توجد بيانات للتصدير'); return; }
+  const qIds = PILLARS.flatMap(p => p.questions.map(q => q.id));
+  const head = ['التاريخ', 'اسم المشروع', 'القطاع', 'عمر المشروع', 'حجم الفريق', 'التحدي', 'النتيجة %', 'مستوى النضج',
+    ...PILLARS.map(p => p.shortTitle + ' %'), 'تحليل Gemini', 'تجربة سريعة', ...qIds.map(i => 'س' + i)];
+  const cell = (v) => {
+    let s = String(v ?? '');
+    if (/^[=+\-@]/.test(s)) s = "'" + s; // prevent spreadsheet formula injection
+    return '"' + s.replace(/"/g, '""') + '"';
+  };
+  const lines = [head.map(cell).join(',')].concat(rows.map(r => [
+    fmtDateCSV(r.created_at), r.business_name, r.sector, r.business_age, r.team_size, r.challenge, r.total_pct, r.maturity,
+    ...PILLARS.map(p => pillarPct(r, p.id) ?? ''), r.used_ai ? 'نعم' : 'لا', r.is_demo ? 'نعم' : 'لا',
+    ...qIds.map(i => (r.answers || {})[i] ?? '')
+  ].map(cell).join(',')));
+  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `baseera-submissions-${fmtDateCSV(new Date().toISOString()).slice(0, 10)}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+(async () => {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) await afterLogin(session.user);
+  else show('authScreen');
+})();
+</script>
+</body>
+</html>
