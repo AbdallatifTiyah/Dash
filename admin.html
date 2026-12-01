@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>لوحة الإدارة — بصيرة الأعمال AI | DASH</title>
+  <title>لوحة الإدارة — بصيرة الأعمال | DASH</title>
   <meta name="theme-color" content="#001def" />
   <link rel="icon" type="image/svg+xml" href="/assets/dash-icon.svg" />
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png" />
@@ -36,6 +36,15 @@
     @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
     .tbl th { position: sticky; top: 0; background: #f8fafc; z-index: 1; }
     .row:hover { background: #eef1ff; }
+    .tab-btn[aria-selected="true"] { color: #001def; border-color: #001def; }
+    .chip[aria-pressed="true"] { outline: 2px solid #001def; outline-offset: 1px; }
+    .switch { position: relative; width: 52px; height: 30px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .switch span { position: absolute; inset: 0; background: #cbd5e1; border-radius: 999px; transition: .2s; cursor: pointer; }
+    .switch span::before { content: ''; position: absolute; width: 24px; height: 24px; top: 3px; right: 3px; background: #fff; border-radius: 50%; transition: .2s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+    .switch input:checked + span { background: #001def; }
+    .switch input:checked + span::before { transform: translateX(-22px); }
+    .switch input:focus-visible + span { outline: 2px solid #5671ff; outline-offset: 2px; }
   </style>
 </head>
 <body class="min-h-screen">
@@ -46,7 +55,7 @@
     <div class="relative z-10 w-full max-w-md bg-white rounded-3xl shadow-2xl shadow-blue-950/30 p-8">
       <div class="text-center mb-7">
         <img src="/assets/dash-logo-vertical.svg" alt="DASH Advertising & Marketing" class="h-28 w-auto mx-auto mb-5" />
-        <h1 class="font-black text-lg leading-tight text-dash-blue">لوحة إدارة بصيرة الأعمال AI</h1>
+        <h1 class="font-black text-lg leading-tight text-dash-blue">لوحة إدارة بصيرة الأعمال</h1>
         <p class="text-xs text-slate-500 mt-1">دخول المسؤول فقط</p>
       </div>
       <form id="authForm" class="space-y-4">
@@ -94,7 +103,7 @@
           <img src="/assets/dash-logo-white.svg" alt="DASH Advertising & Marketing" class="h-10 w-auto shrink-0" />
           <div class="w-px h-9 bg-white/30 shrink-0"></div>
           <div class="min-w-0">
-            <h1 class="font-black text-base sm:text-lg leading-tight">لوحة الإدارة — بصيرة الأعمال AI</h1>
+            <h1 class="font-black text-base sm:text-lg leading-tight">لوحة الإدارة — بصيرة الأعمال</h1>
             <p id="userEmail" class="text-xs text-blue-100 truncate" dir="ltr"></p>
           </div>
         </div>
@@ -104,94 +113,258 @@
           <button onclick="logout()" class="px-3 py-2 rounded-lg bg-white text-dash-blue hover:bg-blue-50 text-sm font-extrabold transition">خروج</button>
         </div>
       </div>
+      <!-- Tabs -->
+      <nav class="relative z-10 bg-white text-slate-600 border-b border-slate-200" role="tablist">
+        <div class="max-w-7xl mx-auto px-4 flex gap-1 overflow-x-auto">
+          <button class="tab-btn px-4 py-3 text-sm font-extrabold border-b-[3px] border-transparent hover:text-dash-blue whitespace-nowrap" role="tab" data-tab="leads" aria-selected="true">👥 العملاء المحتملون (CRM)</button>
+          <button class="tab-btn px-4 py-3 text-sm font-extrabold border-b-[3px] border-transparent hover:text-dash-blue whitespace-nowrap" role="tab" data-tab="analytics" aria-selected="false">📊 التحليلات</button>
+          <button class="tab-btn px-4 py-3 text-sm font-extrabold border-b-[3px] border-transparent hover:text-dash-blue whitespace-nowrap" role="tab" data-tab="pixel" aria-selected="false">📈 Meta Pixel</button>
+        </div>
+      </nav>
     </header>
 
-    <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
-      <!-- KPIs -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <div class="text-xs font-bold text-slate-500 mb-1">إجمالي التقييمات الحقيقية</div>
-          <div id="kpiTotal" class="text-3xl font-black text-dash-blue">0</div>
-          <div class="text-xs text-slate-400 mt-1">بدون التجارب السريعة</div>
+    <main class="max-w-7xl mx-auto px-4 py-6">
+
+      <!-- ===================== TAB: LEADS (CRM) ===================== -->
+      <div id="tab-leads" class="tab-panel space-y-6">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs font-bold text-slate-500 mb-1">إجمالي العملاء المحتملين</div>
+            <div id="kpiLeads" class="text-3xl font-black text-dash-blue">0</div>
+            <div id="kpiLeadsSub" class="text-xs text-slate-400 mt-1">—</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs font-bold text-slate-500 mb-1">جدد بانتظار التواصل</div>
+            <div id="kpiNew" class="text-3xl font-black text-slate-900">0</div>
+            <div class="text-xs text-slate-400 mt-1">لم يتواصل معهم أحد بعد</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs font-bold text-slate-500 mb-1">متابعات مستحقة</div>
+            <div id="kpiDue" class="text-3xl font-black text-red-600">0</div>
+            <div class="text-xs text-slate-400 mt-1">موعدها اليوم أو فات</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs font-bold text-slate-500 mb-1">أصبحوا عملاء</div>
+            <div id="kpiClients" class="text-3xl font-black text-emerald-600">0</div>
+            <div id="kpiConv" class="text-xs text-slate-400 mt-1">نسبة التحويل: —</div>
+          </div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <div class="text-xs font-bold text-slate-500 mb-1">متوسط النتيجة</div>
-          <div id="kpiAvg" class="text-3xl font-black text-slate-900">0%</div>
-          <div class="text-xs text-slate-400 mt-1">لكل التقييمات الحقيقية</div>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <div class="text-xs font-bold text-slate-500 mb-1">آخر 7 أيام</div>
-          <div id="kpiWeek" class="text-3xl font-black text-emerald-600">0</div>
-          <div id="kpiToday" class="text-xs text-slate-400 mt-1">اليوم: 0</div>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <div class="text-xs font-bold text-slate-500 mb-1">تجارب سريعة (تعبئة تجريبية)</div>
-          <div id="kpiDemo" class="text-3xl font-black text-amber-600">0</div>
-          <div class="text-xs text-slate-400 mt-1">زوار جرّبوا الأداة فقط</div>
+
+        <!-- Pipeline chips -->
+        <div id="pipeline" class="flex flex-wrap gap-2"></div>
+
+        <!-- Filters + table -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm">
+          <div class="p-4 border-b border-slate-100 flex flex-wrap items-center gap-3">
+            <input id="fSearch" type="search" placeholder="🔍 بحث بالاسم، المشروع، الهاتف أو الإيميل..."
+              class="flex-1 min-w-[220px] px-4 py-2 rounded-xl border border-slate-300 focus:border-blue-600 outline-none text-sm" />
+            <select id="fSector" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none"><option value="">كل القطاعات</option></select>
+            <select id="fWeak" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none"><option value="">أضعف محور: الكل</option></select>
+            <select id="fSource" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none"><option value="">كل المصادر</option></select>
+            <label class="flex items-center gap-2 text-sm font-semibold text-slate-600 cursor-pointer">
+              <input id="fDue" type="checkbox" class="w-4 h-4" /> المتابعات المستحقة فقط
+            </label>
+            <label class="flex items-center gap-2 text-sm font-semibold text-slate-400 cursor-pointer">
+              <input id="fDemo" type="checkbox" class="w-4 h-4" /> إظهار التجارب
+            </label>
+            <button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-bold transition">⬇️ تصدير Excel (CSV)</button>
+          </div>
+          <div class="px-4 py-2 text-xs text-slate-500 border-b border-slate-100" id="countLine"></div>
+          <div class="overflow-auto max-h-[68vh]">
+            <table class="tbl w-full text-sm">
+              <thead>
+                <tr class="text-right text-xs text-slate-500">
+                  <th class="px-4 py-3 font-bold">التاريخ</th>
+                  <th class="px-4 py-3 font-bold">الشخص / المشروع</th>
+                  <th class="px-4 py-3 font-bold">التواصل</th>
+                  <th class="px-4 py-3 font-bold">النتيجة</th>
+                  <th class="px-4 py-3 font-bold">أضعف محور</th>
+                  <th class="px-4 py-3 font-bold">الحالة</th>
+                  <th class="px-4 py-3 font-bold">المتابعة</th>
+                  <th class="px-4 py-3 font-bold"></th>
+                </tr>
+              </thead>
+              <tbody id="tbody"></tbody>
+            </table>
+            <div id="emptyState" class="hidden p-12 text-center text-slate-400">
+              <div class="text-4xl mb-2">📭</div>
+              <div class="font-bold">لا يوجد عملاء محتملون مطابقون</div>
+              <div class="text-xs mt-1">عندما يُكمل أي زائر التقييم ويدخل بياناته سيظهر هنا تلقائياً</div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- Insights -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <h3 class="font-extrabold text-slate-900 mb-4">📊 متوسط كل محور</h3>
-          <div id="pillarAvgBox" class="space-y-3"></div>
+      <!-- ===================== TAB: ANALYTICS ===================== -->
+      <div id="tab-analytics" class="tab-panel hidden space-y-6">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs font-bold text-slate-500 mb-1">التقييمات المكتملة</div>
+            <div id="aTotal" class="text-3xl font-black text-dash-blue">0</div>
+            <div class="text-xs text-slate-400 mt-1">بدون التجارب</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs font-bold text-slate-500 mb-1">متوسط النتيجة</div>
+            <div id="aAvg" class="text-3xl font-black text-slate-900">—</div>
+            <div class="text-xs text-slate-400 mt-1">لكل التقييمات</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs font-bold text-slate-500 mb-1">آخر 7 أيام</div>
+            <div id="aWeek" class="text-3xl font-black text-emerald-600">0</div>
+            <div id="aToday" class="text-xs text-slate-400 mt-1">اليوم: 0</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs font-bold text-slate-500 mb-1">آخر 30 يوماً</div>
+            <div id="aMonth" class="text-3xl font-black text-slate-900">0</div>
+            <div class="text-xs text-slate-400 mt-1">تقييم مكتمل</div>
+          </div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <h3 class="font-extrabold text-slate-900 mb-4">🏷️ توزيع مستوى النضج</h3>
-          <div id="maturityBox" class="space-y-2"></div>
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <h3 class="font-extrabold text-slate-900 mb-4">🏢 أكثر القطاعات</h3>
-          <div id="sectorBox" class="space-y-2"></div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="font-extrabold text-slate-900 mb-4">📊 متوسط كل محور</h3>
+            <div id="pillarAvgBox" class="space-y-3"></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="font-extrabold text-slate-900 mb-1">🎯 أضعف محور عند العملاء</h3>
+            <p class="text-xs text-slate-500 mb-4">يفيد في اختيار الخدمة أو المحتوى الذي تعرضه عليهم</p>
+            <div id="weakBox" class="space-y-2"></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="font-extrabold text-slate-900 mb-4">📣 مصدر العملاء</h3>
+            <div id="sourceBox" class="space-y-2"></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <h3 class="font-extrabold text-slate-900 mb-4">🏢 أكثر القطاعات</h3>
+            <div id="sectorBox" class="space-y-2"></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm lg:col-span-2">
+            <h3 class="font-extrabold text-slate-900 mb-4">🏷️ توزيع مستوى النضج</h3>
+            <div id="maturityBox" class="grid sm:grid-cols-2 gap-x-8 gap-y-2"></div>
+          </div>
         </div>
       </div>
 
-      <!-- Filters + table -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm">
-        <div class="p-4 border-b border-slate-100 flex flex-wrap items-center gap-3">
-          <input id="fSearch" type="search" placeholder="🔍 بحث باسم المشروع أو التحدي..."
-            class="flex-1 min-w-[200px] px-4 py-2 rounded-xl border border-slate-300 focus:border-blue-600 outline-none text-sm" />
-          <select id="fSector" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none"><option value="">كل القطاعات</option></select>
-          <select id="fMaturity" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none"><option value="">كل المستويات</option></select>
-          <label class="flex items-center gap-2 text-sm font-semibold text-slate-600 cursor-pointer">
-            <input id="fDemo" type="checkbox" class="w-4 h-4" /> إظهار التجارب السريعة
-          </label>
-          <button onclick="exportCSV()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-bold transition">⬇️ تصدير Excel (CSV)</button>
+      <!-- ===================== TAB: META PIXEL ===================== -->
+      <div id="tab-pixel" class="tab-panel hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr] gap-6 items-start">
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
+              <div>
+                <h3 class="text-lg font-extrabold text-slate-900">إعدادات Meta Pixel</h3>
+                <p class="text-xs text-slate-500 mt-1">التغيير يُطبَّق على الموقع فوراً بدون أي برمجة أو إعادة نشر.</p>
+              </div>
+              <span id="pixelStatus" class="px-3 py-1.5 rounded-full text-xs font-extrabold border"></span>
+            </div>
+            <form id="pixelForm" class="space-y-5">
+              <div>
+                <label for="pixelId" class="block text-sm font-bold text-slate-700 mb-1.5">Pixel ID (رقم البكسل)</label>
+                <input id="pixelId" type="text" inputmode="numeric" dir="ltr" maxlength="20" placeholder="مثال: 123456789012345"
+                  class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none text-left font-mono tracking-wider" />
+                <p class="text-xs text-slate-500 mt-1.5">أرقام فقط، عادة 15 أو 16 رقماً.</p>
+              </div>
+              <div class="flex items-center justify-between gap-4 rounded-xl bg-slate-50 border border-slate-200 p-4">
+                <div>
+                  <div class="font-bold text-slate-800 text-sm">تفعيل التتبع على الموقع</div>
+                  <div class="text-xs text-slate-500">عند الإيقاف لا يُرسل أي حدث إلى Meta</div>
+                </div>
+                <label class="switch"><input id="pixelEnabled" type="checkbox" /><span></span></label>
+              </div>
+              <div id="pixelMsg" class="hidden text-sm rounded-xl p-3"></div>
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <span id="pixelUpdated" class="text-xs text-slate-400"></span>
+                <button id="pixelSave" type="submit" class="px-6 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-sm transition">حفظ الإعدادات</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="space-y-6">
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+              <h3 class="font-extrabold text-slate-900 mb-3">للمقارنة مع Meta</h3>
+              <p class="text-xs text-slate-500 mb-4 leading-relaxed">عدد العملاء المحتملين المسجلين فعلياً في قاعدة البيانات. قارنه بعدد أحداث <span dir="ltr" class="font-mono">Lead</span> في Events Manager للتأكد أن التتبع يعمل.</p>
+              <div class="grid grid-cols-2 gap-3">
+                <div class="rounded-xl bg-blue-50 p-4 text-center">
+                  <div id="pxLeads7" class="text-2xl font-black text-dash-blue">0</div>
+                  <div class="text-xs font-bold text-slate-600">آخر 7 أيام</div>
+                </div>
+                <div class="rounded-xl bg-blue-50 p-4 text-center">
+                  <div id="pxLeads30" class="text-2xl font-black text-dash-blue">0</div>
+                  <div class="text-xs font-bold text-slate-600">آخر 30 يوماً</div>
+                </div>
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+              <h3 class="font-extrabold text-slate-900 mb-3">كيف أحصل على Pixel ID؟</h3>
+              <ol class="text-sm text-slate-700 leading-7 list-decimal pr-5 space-y-1">
+                <li>افتح <a href="https://business.facebook.com/events_manager2" target="_blank" rel="noopener" class="text-dash-blue font-bold underline">Meta Events Manager</a>.</li>
+                <li>من «مصادر البيانات» اختر البكسل (أو أنشئ بكسل جديد من نوع Web).</li>
+                <li>انسخ الرقم الظاهر تحت اسم البكسل والصقه هنا، ثم فعّل التتبع واحفظ.</li>
+                <li>للاختبار: افتح تبويب «Test events» في Events Manager، ثم افتح الموقع وأكمل تقييماً تجريبياً.</li>
+              </ol>
+            </div>
+          </div>
         </div>
-        <div class="px-4 py-2 text-xs text-slate-500 border-b border-slate-100" id="countLine"></div>
-        <div class="overflow-auto max-h-[65vh]">
-          <table class="tbl w-full text-sm">
-            <thead>
-              <tr class="text-right text-xs text-slate-500">
-                <th class="px-4 py-3 font-bold">التاريخ</th>
-                <th class="px-4 py-3 font-bold">المشروع</th>
-                <th class="px-4 py-3 font-bold">القطاع</th>
-                <th class="px-4 py-3 font-bold">العمر / الفريق</th>
-                <th class="px-4 py-3 font-bold">النتيجة</th>
-                <th class="px-4 py-3 font-bold">المستوى</th>
-                <th class="px-4 py-3 font-bold">المحاور</th>
-                <th class="px-4 py-3 font-bold"></th>
-              </tr>
-            </thead>
-            <tbody id="tbody"></tbody>
-          </table>
-          <div id="emptyState" class="hidden p-12 text-center text-slate-400">
-            <div class="text-4xl mb-2">📭</div>
-            <div class="font-bold">لا توجد تقييمات مطابقة بعد</div>
-            <div class="text-xs mt-1">عندما يُكمل أي زائر الاختبار على الموقع سيظهر هنا تلقائياً</div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-100">
+            <h3 class="font-extrabold text-slate-900">الأحداث التي يرسلها الموقع</h3>
+            <p class="text-xs text-slate-500 mt-1">استخدمها في Ads Manager كأهداف تحويل أو لبناء جماهير مخصصة لإعادة الاستهداف.</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-slate-50 text-xs text-slate-500">
+                <tr class="text-right">
+                  <th class="px-5 py-3 font-bold">الحدث</th>
+                  <th class="px-5 py-3 font-bold">النوع</th>
+                  <th class="px-5 py-3 font-bold">متى يُرسل</th>
+                  <th class="px-5 py-3 font-bold">الاستخدام المقترح</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                <tr>
+                  <td class="px-5 py-3 font-mono font-bold" dir="ltr">PageView</td>
+                  <td class="px-5 py-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-bold">قياسي</span></td>
+                  <td class="px-5 py-3 text-slate-700">فتح الصفحة الرئيسية أو صفحة التقييم</td>
+                  <td class="px-5 py-3 text-slate-600">جمهور زوار الموقع لإعادة الاستهداف</td>
+                </tr>
+                <tr>
+                  <td class="px-5 py-3 font-mono font-bold" dir="ltr">ClickStartAssessment</td>
+                  <td class="px-5 py-3"><span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-xs font-bold">مخصص</span></td>
+                  <td class="px-5 py-3 text-slate-700">الضغط على أي زر «ابدأ التقييم» في الصفحة الرئيسية</td>
+                  <td class="px-5 py-3 text-slate-600">قياس اهتمام الزوار بالعرض</td>
+                </tr>
+                <tr>
+                  <td class="px-5 py-3 font-mono font-bold" dir="ltr">StartAssessment</td>
+                  <td class="px-5 py-3"><span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-xs font-bold">مخصص</span></td>
+                  <td class="px-5 py-3 text-slate-700">بعد تعبئة بيانات المشروع وبدء الأسئلة</td>
+                  <td class="px-5 py-3 text-slate-600">جمهور «بدأ ولم يُكمل» لإعادة استهدافه</td>
+                </tr>
+                <tr class="bg-blue-50/50">
+                  <td class="px-5 py-3 font-mono font-bold text-dash-blue" dir="ltr">Lead</td>
+                  <td class="px-5 py-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-bold">قياسي</span></td>
+                  <td class="px-5 py-3 text-slate-700">بعد إدخال الاسم والهاتف والإيميل وظهور التقرير</td>
+                  <td class="px-5 py-3 text-slate-600"><strong>الحدث الأهم:</strong> هدف التحويل لحملات جمع العملاء</td>
+                </tr>
+                <tr>
+                  <td class="px-5 py-3 font-mono font-bold" dir="ltr">DownloadReport</td>
+                  <td class="px-5 py-3"><span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-xs font-bold">مخصص</span></td>
+                  <td class="px-5 py-3 text-slate-700">تنزيل التقرير بصيغة PDF</td>
+                  <td class="px-5 py-3 text-slate-600">مؤشر اهتمام عالٍ — جمهور مميز للعروض</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
     </main>
   </section>
 
-  <!-- ============ DETAILS MODAL ============ -->
+  <!-- ============ LEAD DETAIL MODAL ============ -->
   <div id="detailModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-start justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl max-w-3xl w-full my-8 shadow-2xl fade-in">
+    <div class="bg-white rounded-2xl max-w-4xl w-full my-8 shadow-2xl fade-in">
       <div class="flex items-start justify-between gap-4 p-6 border-b border-slate-100">
-        <div>
+        <div class="min-w-0">
           <h3 id="dName" class="text-xl font-black text-slate-900"></h3>
+          <p id="dBiz" class="text-sm font-bold text-slate-600 mt-0.5"></p>
           <p id="dMeta" class="text-xs text-slate-500 mt-1"></p>
         </div>
         <div class="flex items-center gap-3">
@@ -199,19 +372,65 @@
             <div id="dScore" class="text-3xl font-black text-blue-700"></div>
             <div id="dMaturity" class="text-[11px] font-bold text-slate-500"></div>
           </div>
-          <button onclick="closeDetail()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold px-2">&times;</button>
+          <button onclick="closeDetail()" class="text-slate-400 hover:text-slate-700 text-2xl font-bold px-2" aria-label="إغلاق">&times;</button>
         </div>
       </div>
+
       <div class="p-6 space-y-5">
+        <!-- Contact -->
+        <div class="rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <div><span class="text-xs font-bold text-slate-500 block">الهاتف</span><span id="dPhone" class="font-bold text-slate-900" dir="ltr"></span></div>
+            <div><span class="text-xs font-bold text-slate-500 block">البريد الإلكتروني</span><span id="dEmail" class="font-bold text-slate-900" dir="ltr"></span></div>
+          </div>
+          <div id="dActions" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- CRM -->
+        <div class="grid grid-cols-1 lg:grid-cols-[0.85fr_1.15fr] gap-5">
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-4">
+            <h4 class="font-extrabold text-slate-900">إدارة العميل</h4>
+            <div>
+              <label for="dStatus" class="block text-xs font-bold text-slate-600 mb-1">الحالة</label>
+              <select id="dStatus" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:border-blue-600"></select>
+            </div>
+            <div>
+              <label for="dFollow" class="block text-xs font-bold text-slate-600 mb-1">موعد المتابعة القادم</label>
+              <div class="flex gap-2">
+                <input id="dFollow" type="date" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:border-blue-600" />
+                <button type="button" id="dFollowClear" class="px-3 rounded-xl bg-white border border-slate-300 text-slate-500 hover:text-slate-800 text-xs font-bold">مسح</button>
+              </div>
+              <div class="flex gap-1.5 mt-2">
+                <button type="button" data-days="1" class="quick-date px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-600 hover:border-blue-400">غداً</button>
+                <button type="button" data-days="3" class="quick-date px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-600 hover:border-blue-400">بعد 3 أيام</button>
+                <button type="button" data-days="7" class="quick-date px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-600 hover:border-blue-400">بعد أسبوع</button>
+              </div>
+            </div>
+            <button id="dSave" class="w-full py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold text-sm transition">حفظ التغييرات</button>
+          </div>
+          <div class="rounded-2xl border border-slate-200 p-4 flex flex-col">
+            <h4 class="font-extrabold text-slate-900 mb-3">الملاحظات وسجل المتابعة</h4>
+            <form id="noteForm" class="flex gap-2 mb-3">
+              <input id="noteInput" type="text" maxlength="4000" placeholder="مثال: اتصلت فيه، مهتم بخدمة الإعلانات، رح يرد الأحد"
+                class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-600" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold">إضافة</button>
+            </form>
+            <div id="notesList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+          </div>
+        </div>
+
         <div id="dInfo" class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm"></div>
         <div id="dChallengeBox" class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm">
           <span class="font-bold text-amber-800">التحدي الرئيسي: </span><span id="dChallenge"></span>
         </div>
         <div id="dPillars" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
-        <div id="dAnswers" class="space-y-4"></div>
+        <details class="rounded-xl border border-slate-200">
+          <summary class="px-4 py-3 font-extrabold text-sm text-slate-800 cursor-pointer select-none">📋 إجابات الأسئلة الـ 30</summary>
+          <div id="dAnswers" class="space-y-4 p-4 pt-0"></div>
+        </details>
       </div>
       <div class="p-4 border-t border-slate-100 flex items-center justify-between">
-        <button id="dDelete" class="px-4 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-sm font-bold">🗑️ حذف هذا التقييم</button>
+        <button id="dDelete" class="px-4 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-sm font-bold">🗑️ حذف هذا العميل</button>
         <button onclick="closeDetail()" class="px-5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">إغلاق</button>
       </div>
     </div>
@@ -221,7 +440,7 @@
 
 <script>
 // ============================================================
-// CONFIG — public publishable key (reads are protected by RLS: admins only)
+// CONFIG — public publishable key (reads/writes are protected by RLS: admins only)
 // ============================================================
 const SUPABASE_URL = 'https://csehhfftneoszwvykqjp.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_b63dw9KsAS5vkfKhcjDVGQ_Oz_Vj3Vv';
@@ -298,9 +517,22 @@ const PILLARS = [
 
 const SCALE_LABELS = { 1: 'غير مطبق إطلاقاً', 2: 'مطبق بشكل ضعيف', 3: 'مطبق جزئياً', 4: 'مطبق بشكل جيد', 5: 'مطبق باحترافية عالية' };
 
+// CRM pipeline stages (must match the DB check constraint)
+const STATUSES = [
+  { id: 'new',            label: 'جديد',          cls: 'bg-blue-50 text-blue-800 border-blue-200',         dot: '#001def' },
+  { id: 'contacted',      label: 'تم التواصل',    cls: 'bg-amber-50 text-amber-800 border-amber-200',      dot: '#e6a700' },
+  { id: 'interested',     label: 'مهتم',          cls: 'bg-pink-50 text-pink-800 border-pink-200',         dot: '#f90f7a' },
+  { id: 'client',         label: 'أصبح عميلاً',   cls: 'bg-emerald-50 text-emerald-800 border-emerald-200', dot: '#059669' },
+  { id: 'not_interested', label: 'غير مهتم',      cls: 'bg-slate-100 text-slate-600 border-slate-200',     dot: '#94a3b8' }
+];
+const STATUS = Object.fromEntries(STATUSES.map(s => [s.id, s]));
+const CLOSED = ['client', 'not_interested'];
+
 let ALL = [];
+let USER = null;
 let signUpMode = false;
 let currentId = null;
+let statusFilter = '';
 
 // ============================================================
 // HELPERS
@@ -318,10 +550,20 @@ function fmtDate(iso) {
   return d.toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' }) + ' — ' +
          d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
 }
+function fmtDay(ymd) {
+  if (!ymd) return '';
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('ar-EG', { weekday: 'short', month: 'short', day: 'numeric' });
+}
 function fmtDateCSV(iso) {
   const d = new Date(iso), p = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
+function ymd(date) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
+}
+const todayStr = () => ymd(new Date());
 function scoreColor(pct) {
   return pct >= 75 ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
        : pct >= 50 ? 'text-amber-700 bg-amber-50 border-amber-200'
@@ -330,6 +572,55 @@ function scoreColor(pct) {
 function pillarPct(row, id) {
   const p = (row.pillar_scores || []).find(x => x.id === id);
   return p ? p.pct : null;
+}
+function weakest(row) {
+  const ps = (row.pillar_scores || []).filter(p => typeof p.pct === 'number');
+  if (!ps.length) return null;
+  const w = ps.reduce((a, b) => (b.pct < a.pct ? b : a));
+  return PILLARS.find(p => p.id === w.id) ? { ...PILLARS.find(p => p.id === w.id), pct: w.pct } : null;
+}
+function isDue(r) {
+  return !!r.next_follow_up && r.next_follow_up <= todayStr() && !CLOSED.includes(r.status);
+}
+function sourceOf(r) {
+  try {
+    const u = new URL(r.page_url || '', location.origin);
+    const p = u.searchParams;
+    const src = (p.get('utm_source') || '').trim();
+    if (src) {
+      const s = src.toLowerCase();
+      if (['ig', 'instagram'].includes(s)) return 'Instagram';
+      if (['fb', 'facebook'].includes(s)) return 'Facebook';
+      if (['google', 'gads', 'adwords'].includes(s)) return 'Google';
+      if (['tiktok', 'tt'].includes(s)) return 'TikTok';
+      if (['wa', 'whatsapp'].includes(s)) return 'WhatsApp';
+      return src;
+    }
+    if (p.get('fbclid')) return 'Facebook / Instagram';
+    if (p.get('gclid')) return 'Google Ads';
+  } catch (e) {}
+  return 'مباشر / غير معروف';
+}
+function campaignOf(r) {
+  try { return new URL(r.page_url || '', location.origin).searchParams.get('utm_campaign') || ''; } catch (e) { return ''; }
+}
+function waLink(r) {
+  if (!r.phone) return '';
+  const w = weakest(r);
+  const msg = `مرحباً ${r.contact_name || ''}، معك فريق DASH بخصوص تقرير «بصيرة الأعمال» لمشروع ${r.business_name}. ` +
+    `نتيجتك كانت ${r.total_pct}%` + (w ? ` وأكثر محور يحتاج تحسين هو «${w.shortTitle}».` : '.') +
+    ` حابين نرتب معك مكالمة قصيرة نشرح فيها أهم الخطوات العملية. متى يناسبك؟`;
+  return `https://wa.me/${r.phone.replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`;
+}
+function mailLink(r) {
+  if (!r.email) return '';
+  const subject = `تقرير بصيرة الأعمال — ${r.business_name}`;
+  const body = `مرحباً ${r.contact_name || ''}،\n\nشكراً لإكمالك تقييم بصيرة الأعمال لمشروع ${r.business_name}. نتيجتك الإجمالية كانت ${r.total_pct}%.\n\nفريق DASH`;
+  return `mailto:${encodeURIComponent(r.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+function statusBadge(id) {
+  const s = STATUS[id] || STATUS.new;
+  return `<span class="inline-block px-2.5 py-1 rounded-full border text-xs font-extrabold ${s.cls}">${esc(s.label)}</span>`;
 }
 function show(screen) {
   ['authScreen', 'deniedScreen', 'dashScreen'].forEach(s => $(s).classList.toggle('hidden', s !== screen));
@@ -393,16 +684,28 @@ async function afterLogin(user) {
     show('deniedScreen');
     return;
   }
+  USER = user;
   $('userEmail').textContent = user.email;
   show('dashScreen');
-  await loadData();
+  await Promise.all([loadData(), loadPixelSettings()]);
 }
 
 async function logout() {
   await sb.auth.signOut();
-  ALL = [];
+  ALL = []; USER = null;
   show('authScreen');
 }
+
+// ============================================================
+// TABS
+// ============================================================
+function openTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-' + name));
+  try { localStorage.setItem('baseera_admin_tab', name); } catch (e) {}
+}
+document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => openTab(b.dataset.tab)));
+try { const t = localStorage.getItem('baseera_admin_tab'); if (t && $('tab-' + t)) openTab(t); } catch (e) {}
 
 // ============================================================
 // DATA
@@ -410,48 +713,142 @@ async function logout() {
 async function loadData() {
   const { data, error } = await sb.from('baseera_submissions').select('*').order('created_at', { ascending: false }).limit(5000);
   if (error) { showToast('⚠️ تعذر تحميل البيانات: ' + error.message, 5000); return; }
-  ALL = data || [];
+  ALL = (data || []).map(r => ({ ...r, status: r.status || 'new' }));
   buildFilterOptions();
   render();
-  showToast(`✅ تم تحميل ${ALL.length} تقييم`);
 }
 
 function buildFilterOptions() {
   const fill = (sel, values, label) => {
     const cur = sel.value;
-    sel.innerHTML = `<option value="">${label}</option>` + values.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
-    sel.value = values.includes(cur) ? cur : '';
+    sel.innerHTML = `<option value="">${label}</option>` + values.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
+    sel.value = values.some(([v]) => v === cur) ? cur : '';
   };
-  fill($('fSector'), [...new Set(ALL.map(r => r.sector).filter(Boolean))].sort(), 'كل القطاعات');
-  fill($('fMaturity'), [...new Set(ALL.map(r => r.maturity).filter(Boolean))].sort(), 'كل المستويات');
+  const uniq = (arr) => [...new Set(arr.filter(Boolean))].sort();
+  fill($('fSector'), uniq(ALL.map(r => r.sector)).map(v => [v, v]), 'كل القطاعات');
+  fill($('fWeak'), PILLARS.map(p => [p.id, `أضعف محور: ${p.shortTitle}`]), 'أضعف محور: الكل');
+  fill($('fSource'), uniq(ALL.map(sourceOf)).map(v => [v, v]), 'كل المصادر');
+}
+
+function baseRows() {
+  return ALL.filter(r => $('fDemo').checked || !r.is_demo);
 }
 
 function filtered() {
   const q = $('fSearch').value.trim().toLowerCase();
-  const sector = $('fSector').value, maturity = $('fMaturity').value, demo = $('fDemo').checked;
-  return ALL.filter(r =>
-    (demo || !r.is_demo) &&
+  const sector = $('fSector').value, weak = $('fWeak').value, source = $('fSource').value, due = $('fDue').checked;
+  return baseRows().filter(r =>
+    (!statusFilter || r.status === statusFilter) &&
     (!sector || r.sector === sector) &&
-    (!maturity || r.maturity === maturity) &&
-    (!q || (r.business_name || '').toLowerCase().includes(q) || (r.challenge || '').toLowerCase().includes(q))
+    (!weak || (weakest(r) || {}).id === weak) &&
+    (!source || sourceOf(r) === source) &&
+    (!due || isDue(r)) &&
+    (!q || [r.business_name, r.contact_name, r.phone, r.email, r.challenge].some(v => (v || '').toLowerCase().includes(q)))
   );
 }
 
 // ============================================================
-// RENDER
+// RENDER — LEADS
 // ============================================================
 function render() {
   const real = ALL.filter(r => !r.is_demo);
+  const clients = real.filter(r => r.status === 'client').length;
+
+  $('kpiLeads').textContent = real.length;
+  $('kpiLeadsSub').textContent = `منهم ${real.filter(r => r.phone).length} ببيانات تواصل`;
+  $('kpiNew').textContent = real.filter(r => r.status === 'new').length;
+  $('kpiDue').textContent = real.filter(isDue).length;
+  $('kpiClients').textContent = clients;
+  $('kpiConv').textContent = 'نسبة التحويل: ' + (real.length ? Math.round((clients / real.length) * 100) + '%' : '—');
+
+  // Pipeline chips
+  const base = baseRows();
+  const chip = (id, label, count, dot) => `
+    <button type="button" class="chip px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-sm font-bold text-slate-700 hover:border-blue-400 flex items-center gap-2 transition"
+      data-status="${esc(id)}" aria-pressed="${statusFilter === id}">
+      ${dot ? `<span class="w-2.5 h-2.5 rounded-full" style="background:${dot}"></span>` : ''}
+      ${esc(label)} <span class="px-2 py-0.5 rounded-full bg-slate-100 text-xs font-extrabold">${count}</span>
+    </button>`;
+  $('pipeline').innerHTML = chip('', 'الكل', base.length, '') +
+    STATUSES.map(s => chip(s.id, s.label, base.filter(r => r.status === s.id).length, s.dot)).join('');
+
+  // Table
+  const rows = filtered();
+  $('countLine').textContent = `يعرض ${rows.length} من أصل ${base.length}`;
+  $('emptyState').classList.toggle('hidden', rows.length > 0);
+  $('tbody').innerHTML = rows.map(r => {
+    const w = weakest(r);
+    const wa = waLink(r), ml = mailLink(r);
+    const due = isDue(r);
+    return `
+    <tr class="row border-t border-slate-100 cursor-pointer" data-id="${esc(r.id)}">
+      <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">${esc(fmtDate(r.created_at))}</td>
+      <td class="px-4 py-3 min-w-[180px]">
+        <div class="font-bold text-slate-900">${esc(r.contact_name || '—')}
+          ${r.is_demo ? '<span class="mr-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">تجربة</span>' : ''}
+        </div>
+        <div class="text-xs text-slate-500">${esc(r.business_name)} • ${esc(r.sector || '')}</div>
+      </td>
+      <td class="px-4 py-3 whitespace-nowrap">
+        ${r.phone ? `<div class="text-xs font-bold text-slate-700 mb-1" dir="ltr">${esc(r.phone)}</div>` : '<span class="text-xs text-slate-400">بدون بيانات</span>'}
+        <div class="flex gap-1">
+          ${wa ? `<a href="${esc(wa)}" target="_blank" rel="noopener" data-stop class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold hover:bg-emerald-100" title="واتساب">واتساب</a>` : ''}
+          ${r.phone ? `<a href="tel:${esc(r.phone)}" data-stop class="px-2 py-1 rounded-lg bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold hover:bg-slate-100" title="اتصال">📞</a>` : ''}
+          ${ml ? `<a href="${esc(ml)}" data-stop class="px-2 py-1 rounded-lg bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold hover:bg-slate-100" title="${esc(r.email)}">✉️</a>` : ''}
+        </div>
+      </td>
+      <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full border text-xs font-extrabold ${scoreColor(r.total_pct)}">${esc(r.total_pct)}%</span></td>
+      <td class="px-4 py-3 whitespace-nowrap">${w ? `<span class="px-2 py-1 rounded-lg text-[11px] font-bold" style="background:${w.color};color:${w.ink}">${w.icon} ${esc(w.shortTitle)} <span dir="ltr">${w.pct}%</span></span>` : '—'}</td>
+      <td class="px-4 py-3">
+        <select data-stop data-status-for="${esc(r.id)}" class="px-2 py-1.5 rounded-lg border text-xs font-extrabold outline-none ${(STATUS[r.status] || STATUS.new).cls}">
+          ${STATUSES.map(s => `<option value="${s.id}" ${s.id === r.status ? 'selected' : ''}>${esc(s.label)}</option>`).join('')}
+        </select>
+      </td>
+      <td class="px-4 py-3 text-xs whitespace-nowrap ${due ? 'text-red-600 font-extrabold' : 'text-slate-500'}">${r.next_follow_up ? (due ? '⏰ ' : '') + esc(fmtDay(r.next_follow_up)) : '—'}</td>
+      <td class="px-4 py-3 text-blue-700 text-xs font-bold whitespace-nowrap">فتح ←</td>
+    </tr>`;
+  }).join('');
+
+  renderAnalytics();
+}
+
+$('pipeline').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-status]');
+  if (!b) return;
+  statusFilter = b.dataset.status;
+  render();
+});
+
+$('tbody').addEventListener('click', (e) => {
+  if (e.target.closest('[data-stop]')) return;
+  const tr = e.target.closest('tr[data-id]');
+  if (tr) openDetail(tr.dataset.id);
+});
+$('tbody').addEventListener('change', async (e) => {
+  const sel = e.target.closest('select[data-status-for]');
+  if (!sel) return;
+  const r = ALL.find(x => x.id === sel.dataset.statusFor);
+  if (r) await saveCrm(r, sel.value, r.next_follow_up);
+});
+['fSearch', 'fSector', 'fWeak', 'fSource', 'fDue', 'fDemo'].forEach(id => $(id).addEventListener('input', render));
+
+// ============================================================
+// RENDER — ANALYTICS
+// ============================================================
+function renderAnalytics() {
+  const real = ALL.filter(r => !r.is_demo);
   const now = Date.now(), day = 86400000;
   const startToday = new Date(); startToday.setHours(0, 0, 0, 0);
+  const within = (days) => real.filter(r => now - new Date(r.created_at).getTime() <= days * day).length;
 
-  $('kpiTotal').textContent = real.length;
-  $('kpiAvg').textContent = real.length ? Math.round(real.reduce((a, r) => a + r.total_pct, 0) / real.length) + '%' : '—';
-  $('kpiWeek').textContent = real.filter(r => now - new Date(r.created_at).getTime() <= 7 * day).length;
-  $('kpiToday').textContent = 'اليوم: ' + real.filter(r => new Date(r.created_at) >= startToday).length;
-  $('kpiDemo').textContent = ALL.length - real.length;
+  $('aTotal').textContent = real.length;
+  $('aAvg').textContent = real.length ? Math.round(real.reduce((a, r) => a + r.total_pct, 0) / real.length) + '%' : '—';
+  $('aWeek').textContent = within(7);
+  $('aToday').textContent = 'اليوم: ' + real.filter(r => new Date(r.created_at) >= startToday).length;
+  $('aMonth').textContent = within(30);
+  $('pxLeads7').textContent = real.filter(r => r.phone && now - new Date(r.created_at).getTime() <= 7 * day).length;
+  $('pxLeads30').textContent = real.filter(r => r.phone && now - new Date(r.created_at).getTime() <= 30 * day).length;
 
-  // Pillar averages
   $('pillarAvgBox').innerHTML = PILLARS.map(p => {
     const vals = real.map(r => pillarPct(r, p.id)).filter(v => v !== null);
     const avg = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
@@ -461,60 +858,111 @@ function render() {
     </div>`;
   }).join('');
 
-  const countBox = (box, key) => {
+  const countBox = (box, keyFn) => {
     const m = {};
-    real.forEach(r => { const k = r[key] || 'غير محدد'; m[k] = (m[k] || 0) + 1; });
-    const arr = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    real.forEach(r => { const k = keyFn(r) || 'غير محدد'; m[k] = (m[k] || 0) + 1; });
+    const arr = Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 8);
     $(box).innerHTML = arr.length ? arr.map(([k, v]) => `
-      <div class="flex items-center justify-between text-sm">
+      <div class="flex items-center justify-between text-sm gap-3">
         <span class="truncate">${esc(k)}</span>
         <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-extrabold">${v}</span>
       </div>`).join('') : '<div class="text-xs text-slate-400">لا توجد بيانات بعد</div>';
   };
-  countBox('maturityBox', 'maturity');
-  countBox('sectorBox', 'sector');
-
-  // Table
-  const rows = filtered();
-  $('countLine').textContent = `يعرض ${rows.length} من أصل ${ALL.length} تقييم`;
-  $('emptyState').classList.toggle('hidden', rows.length > 0);
-  $('tbody').innerHTML = rows.map(r => `
-    <tr class="row border-t border-slate-100 cursor-pointer" data-id="${esc(r.id)}">
-      <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">${esc(fmtDate(r.created_at))}</td>
-      <td class="px-4 py-3 font-bold text-slate-900">
-        ${esc(r.business_name)}
-        ${r.is_demo ? '<span class="mr-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">تجربة</span>' : ''}
-        ${r.used_ai ? '<span class="mr-1 px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-bold">Gemini</span>' : ''}
-      </td>
-      <td class="px-4 py-3 text-slate-600">${esc(r.sector)}</td>
-      <td class="px-4 py-3 text-xs text-slate-500">${esc(r.business_age)}<br>${esc(r.team_size)}</td>
-      <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full border text-xs font-extrabold ${scoreColor(r.total_pct)}">${esc(r.total_pct)}%</span></td>
-      <td class="px-4 py-3 text-xs text-slate-600">${esc(r.maturity)}</td>
-      <td class="px-4 py-3 whitespace-nowrap">${PILLARS.map(p => {
-        const v = pillarPct(r, p.id);
-        return `<span title="${esc(p.shortTitle)}" class="inline-block mx-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold" style="background:${p.color};color:${p.ink}">${v === null ? '—' : v}</span>`;
-      }).join('')}</td>
-      <td class="px-4 py-3 text-blue-700 text-xs font-bold">عرض ←</td>
-    </tr>`).join('');
+  countBox('maturityBox', r => r.maturity);
+  countBox('sectorBox', r => r.sector);
+  countBox('sourceBox', sourceOf);
+  countBox('weakBox', r => { const w = weakest(r); return w ? `${w.icon} ${w.shortTitle}` : ''; });
 }
 
-$('tbody').addEventListener('click', (e) => {
-  const tr = e.target.closest('tr[data-id]');
-  if (tr) openDetail(tr.dataset.id);
+// ============================================================
+// CRM — save status / follow-up, notes
+// ============================================================
+async function saveCrm(r, status, followUp) {
+  const prevStatus = r.status;
+  const prevFollow = r.next_follow_up || null;
+  followUp = followUp || null;
+  if (status === prevStatus && followUp === prevFollow) { showToast('لا توجد تغييرات'); return false; }
+
+  const { error } = await sb.from('baseera_submissions')
+    .update({ status, next_follow_up: followUp, updated_at: new Date().toISOString() })
+    .eq('id', r.id);
+  if (error) { showToast('⚠️ تعذر الحفظ: ' + error.message, 5000); render(); return false; }
+
+  const parts = [];
+  if (status !== prevStatus) parts.push(`الحالة: ${STATUS[prevStatus]?.label || prevStatus} ← ${STATUS[status].label}`);
+  if (followUp !== prevFollow) parts.push(followUp ? `موعد المتابعة: ${fmtDay(followUp)}` : 'أُلغي موعد المتابعة');
+  await sb.from('baseera_lead_notes').insert({ submission_id: r.id, kind: 'status', body: parts.join(' • '), author_email: USER?.email || null });
+
+  r.status = status; r.next_follow_up = followUp;
+  render();
+  if (currentId === r.id) loadNotes(r.id);
+  showToast('✅ تم الحفظ');
+  return true;
+}
+
+async function loadNotes(id) {
+  const box = $('notesList');
+  box.innerHTML = '<div class="text-xs text-slate-400">جارٍ التحميل...</div>';
+  const { data, error } = await sb.from('baseera_lead_notes').select('*').eq('submission_id', id).order('created_at', { ascending: false });
+  if (currentId !== id) return;
+  if (error) { box.innerHTML = `<div class="text-xs text-red-600">تعذر تحميل الملاحظات: ${esc(error.message)}</div>`; return; }
+  if (!data.length) { box.innerHTML = '<div class="text-xs text-slate-400 py-4 text-center">لا توجد ملاحظات بعد. سجّل هنا كل تواصل مع العميل.</div>'; return; }
+  box.innerHTML = data.map(n => `
+    <div class="rounded-xl p-3 text-sm ${n.kind === 'status' ? 'bg-blue-50/60 border border-blue-100' : 'bg-slate-50 border border-slate-100'}">
+      <div class="text-slate-800 whitespace-pre-line">${n.kind === 'status' ? '🔁 ' : ''}${esc(n.body)}</div>
+      <div class="flex items-center justify-between gap-2 mt-1.5">
+        <span class="text-[11px] text-slate-400">${esc(fmtDate(n.created_at))}${n.author_email ? ' — <span dir="ltr">' + esc(n.author_email) + '</span>' : ''}</span>
+        <button type="button" data-note-del="${esc(n.id)}" class="text-[11px] font-bold text-slate-400 hover:text-red-600">حذف</button>
+      </div>
+    </div>`).join('');
+}
+
+$('noteForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const body = $('noteInput').value.trim();
+  if (!body || !currentId) return;
+  const { error } = await sb.from('baseera_lead_notes').insert({ submission_id: currentId, kind: 'note', body, author_email: USER?.email || null });
+  if (error) { showToast('⚠️ تعذر إضافة الملاحظة: ' + error.message, 5000); return; }
+  $('noteInput').value = '';
+  loadNotes(currentId);
 });
-['fSearch', 'fSector', 'fMaturity', 'fDemo'].forEach(id => $(id).addEventListener('input', render));
+
+$('notesList').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-note-del]');
+  if (!b) return;
+  if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'تأكيد الحذف؟'; b.classList.add('text-red-600'); return; }
+  const { error } = await sb.from('baseera_lead_notes').delete().eq('id', b.dataset.noteDel);
+  if (error) { showToast('⚠️ تعذر الحذف: ' + error.message, 5000); return; }
+  loadNotes(currentId);
+});
 
 // ============================================================
-// DETAIL MODAL
+// LEAD DETAIL MODAL
 // ============================================================
 function openDetail(id) {
   const r = ALL.find(x => x.id === id);
   if (!r) return;
   currentId = id;
-  $('dName').textContent = r.business_name;
-  $('dMeta').textContent = fmtDate(r.created_at) + (r.is_demo ? ' — تعبئة تجريبية' : '') + (r.used_ai ? ' — تحليل Gemini' : ' — المحرك المحلي');
+  $('dName').textContent = r.contact_name || r.business_name;
+  $('dBiz').textContent = r.contact_name ? `${r.business_name} — ${r.sector || ''}` : (r.sector || '');
+  const camp = campaignOf(r);
+  $('dMeta').textContent = fmtDate(r.created_at) + ' • المصدر: ' + sourceOf(r) + (camp ? ` (${camp})` : '') + (r.is_demo ? ' • تعبئة تجريبية' : '');
   $('dScore').textContent = r.total_pct + '%';
   $('dMaturity').textContent = r.maturity || '';
+
+  $('dPhone').textContent = r.phone || '—';
+  $('dEmail').textContent = r.email || '—';
+  const wa = waLink(r), ml = mailLink(r);
+  $('dActions').innerHTML = [
+    wa ? `<a href="${esc(wa)}" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold">💬 واتساب برسالة جاهزة</a>` : '',
+    r.phone ? `<a href="tel:${esc(r.phone)}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-sm font-bold">📞 اتصال</a>` : '',
+    ml ? `<a href="${esc(ml)}" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-sm font-bold">✉️ إيميل</a>` : ''
+  ].join('') || '<span class="text-xs text-slate-400">لا توجد بيانات تواصل لهذا التقييم (قبل إضافة خانات التواصل)</span>';
+
+  $('dStatus').innerHTML = STATUSES.map(s => `<option value="${s.id}" ${s.id === r.status ? 'selected' : ''}>${esc(s.label)}</option>`).join('');
+  $('dFollow').value = r.next_follow_up || '';
+  $('noteInput').value = '';
+
   $('dInfo').innerHTML = [
     ['القطاع', r.sector], ['عمر المشروع', r.business_age], ['حجم الفريق', r.team_size], ['الجهاز', (r.user_agent || '').includes('Mobile') ? 'هاتف' : 'كمبيوتر']
   ].map(([k, v]) => `<div class="bg-slate-50 rounded-xl p-3"><div class="text-[11px] text-slate-500 font-bold">${k}</div><div class="font-bold text-slate-800 text-sm mt-0.5">${esc(v || '—')}</div></div>`).join('');
@@ -545,9 +993,10 @@ function openDetail(id) {
     </div>`).join('');
   const del = $('dDelete');
   del.dataset.armed = '';
-  del.textContent = '🗑️ حذف هذا التقييم';
+  del.textContent = '🗑️ حذف هذا العميل';
   $('detailModal').classList.remove('hidden');
   $('detailModal').classList.add('flex');
+  loadNotes(id);
 }
 function closeDetail() {
   $('detailModal').classList.add('hidden');
@@ -556,6 +1005,16 @@ function closeDetail() {
 }
 $('detailModal').addEventListener('click', (e) => { if (e.target.id === 'detailModal') closeDetail(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDetail(); });
+
+$('dSave').addEventListener('click', async () => {
+  const r = ALL.find(x => x.id === currentId);
+  if (r) await saveCrm(r, $('dStatus').value, $('dFollow').value);
+});
+$('dFollowClear').addEventListener('click', () => { $('dFollow').value = ''; });
+document.querySelectorAll('.quick-date').forEach(b => b.addEventListener('click', () => {
+  const d = new Date(); d.setDate(d.getDate() + Number(b.dataset.days));
+  $('dFollow').value = ymd(d);
+}));
 
 $('dDelete').addEventListener('click', async () => {
   const btn = $('dDelete');
@@ -566,7 +1025,58 @@ $('dDelete').addEventListener('click', async () => {
   ALL = ALL.filter(r => r.id !== id);
   closeDetail();
   render();
-  showToast('🗑️ تم حذف التقييم');
+  showToast('🗑️ تم الحذف');
+});
+
+// ============================================================
+// META PIXEL SETTINGS
+// ============================================================
+function setPixelStatus(id, enabled) {
+  const on = enabled && /^[0-9]{5,20}$/.test(id);
+  const el = $('pixelStatus');
+  el.className = 'px-3 py-1.5 rounded-full text-xs font-extrabold border ' + (on ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200');
+  el.textContent = on ? '● التتبع يعمل على الموقع' : '○ التتبع متوقف';
+}
+function pixelMsg(text, kind) {
+  const m = $('pixelMsg');
+  m.className = 'text-sm rounded-xl p-3 ' + (kind === 'ok' ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-red-50 text-red-800 border border-red-200');
+  m.textContent = text;
+}
+
+async function loadPixelSettings() {
+  const { data, error } = await sb.from('baseera_settings').select('*');
+  if (error) { pixelMsg('تعذر تحميل الإعدادات: ' + error.message, 'error'); return; }
+  const s = Object.fromEntries((data || []).map(r => [r.key, r]));
+  const id = s.meta_pixel_id?.value || '';
+  const enabled = s.meta_pixel_enabled?.value === 'true';
+  $('pixelId').value = id;
+  $('pixelEnabled').checked = enabled;
+  setPixelStatus(id, enabled);
+  const last = [s.meta_pixel_id?.updated_at, s.meta_pixel_enabled?.updated_at].filter(Boolean).sort().pop();
+  $('pixelUpdated').textContent = last && (id || enabled) ? 'آخر تعديل: ' + fmtDate(last) : '';
+}
+
+$('pixelId').addEventListener('input', (e) => {
+  const v = e.target.value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '');
+  if (v !== e.target.value) e.target.value = v;
+});
+
+$('pixelForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const id = $('pixelId').value.trim();
+  const enabled = $('pixelEnabled').checked;
+  if (enabled && !/^[0-9]{5,20}$/.test(id)) { pixelMsg('⚠️ أدخل رقم Pixel ID صحيح (أرقام فقط) قبل تفعيل التتبع.', 'error'); return; }
+  const btn = $('pixelSave'); btn.disabled = true; btn.textContent = 'جارٍ الحفظ...';
+  const now = new Date().toISOString();
+  const { error } = await sb.from('baseera_settings').upsert([
+    { key: 'meta_pixel_id', value: id, updated_at: now, updated_by: USER?.id },
+    { key: 'meta_pixel_enabled', value: enabled ? 'true' : 'false', updated_at: now, updated_by: USER?.id }
+  ], { onConflict: 'key' });
+  btn.disabled = false; btn.textContent = 'حفظ الإعدادات';
+  if (error) { pixelMsg('⚠️ تعذر الحفظ: ' + error.message, 'error'); return; }
+  setPixelStatus(id, enabled);
+  $('pixelUpdated').textContent = 'آخر تعديل: ' + fmtDate(now);
+  pixelMsg(enabled ? '✅ تم الحفظ. البكسل يعمل الآن على الصفحة الرئيسية وصفحة التقييم.' : '✅ تم الحفظ. التتبع متوقف.', 'ok');
 });
 
 // ============================================================
@@ -576,22 +1086,24 @@ function exportCSV() {
   const rows = filtered();
   if (!rows.length) { showToast('لا توجد بيانات للتصدير'); return; }
   const qIds = PILLARS.flatMap(p => p.questions.map(q => q.id));
-  const head = ['التاريخ', 'اسم المشروع', 'القطاع', 'عمر المشروع', 'حجم الفريق', 'التحدي', 'النتيجة %', 'مستوى النضج',
-    ...PILLARS.map(p => p.shortTitle + ' %'), 'تحليل Gemini', 'تجربة سريعة', ...qIds.map(i => 'س' + i)];
+  const head = ['التاريخ', 'الاسم', 'الهاتف', 'البريد الإلكتروني', 'اسم المشروع', 'القطاع', 'عمر المشروع', 'حجم الفريق', 'التحدي',
+    'النتيجة %', 'مستوى النضج', ...PILLARS.map(p => p.shortTitle + ' %'), 'أضعف محور', 'الحالة', 'موعد المتابعة', 'المصدر', 'الحملة', 'تجربة',
+    ...qIds.map(i => 'س' + i)];
   const cell = (v) => {
     let s = String(v ?? '');
     if (/^[=+\-@]/.test(s)) s = "'" + s; // prevent spreadsheet formula injection
     return '"' + s.replace(/"/g, '""') + '"';
   };
   const lines = [head.map(cell).join(',')].concat(rows.map(r => [
-    fmtDateCSV(r.created_at), r.business_name, r.sector, r.business_age, r.team_size, r.challenge, r.total_pct, r.maturity,
-    ...PILLARS.map(p => pillarPct(r, p.id) ?? ''), r.used_ai ? 'نعم' : 'لا', r.is_demo ? 'نعم' : 'لا',
+    fmtDateCSV(r.created_at), r.contact_name, r.phone, r.email, r.business_name, r.sector, r.business_age, r.team_size, r.challenge,
+    r.total_pct, r.maturity, ...PILLARS.map(p => pillarPct(r, p.id) ?? ''), (weakest(r) || {}).shortTitle || '',
+    (STATUS[r.status] || {}).label || r.status, r.next_follow_up || '', sourceOf(r), campaignOf(r), r.is_demo ? 'نعم' : 'لا',
     ...qIds.map(i => (r.answers || {})[i] ?? '')
   ].map(cell).join(',')));
   const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `baseera-submissions-${fmtDateCSV(new Date().toISOString()).slice(0, 10)}.csv`;
+  a.download = `baseera-leads-${fmtDateCSV(new Date().toISOString()).slice(0, 10)}.csv`;
   document.body.appendChild(a); a.click(); a.remove();
 }
 
